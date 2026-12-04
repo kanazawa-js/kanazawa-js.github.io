@@ -7,7 +7,7 @@ Kanazawa.js のコミュニティページ（https://kanazawa-js.github.io/）�
 ## 技術スタック
 
 - [Astro](https://astro.build/)（静的サイト）
-- GitHub Pages（GitHub Actions でデプロイ）
+- GitHub Pages（`gh-pages` ブランチから配信）
 - GitHub Actions（connpass の取得、Discord への告知・リマインド、準備 Issue の作成）
 
 ## 開発方法
@@ -51,7 +51,27 @@ date: 2022-01-29
 
 ## デプロイ
 
-`master` に push すると `.github/workflows/deploy.yml` が GitHub Pages にデプロイします。
+`master` に push すると、`.github/workflows/deploy.yml` がビルドした結果を `gh-pages` ブランチに置き、GitHub Pages で公開します（Settings → Pages の Source は「Deploy from a branch」の `gh-pages`）。
+
+## PR のプレビュー
+
+同じリポジトリのブランチから PR を作ると、`.github/workflows/pr-preview.yml` が PR の内容をビルドし、`https://kanazawa-js.github.io/pr-preview/pr-<PR番号>/` に公開します。URL は PR にコメントされ、push のたびに更新されます。PR を閉じるとプレビューは消えます。
+
+- フォークと Dependabot の PR では作りません（`gh-pages` に書き込む権限がないため）。
+- プレビューは検索エンジンに載らないよう `noindex` を付け、GA4 の計測もしません。
+- サイト内のリンクや画像のパスは、`src/lib/paths.ts` の `withBase()` を通して書きます（プレビューでは先頭に `/pr-preview/pr-<PR番号>` が付くため）。Markdown の本文では `../blog/` のように相対パスで書きます。
+
+## セキュリティチェック
+
+`.github/workflows/security.yml` が、PR・`master` への push・毎朝9時半（日本時間）に次を検査します。結果は Security タブ（Code scanning）に集まり、PR では該当する行に注釈が出ます。
+
+| ツール | 検査する内容 | 失敗にする条件 |
+|---|---|---|
+| [Semgrep](https://semgrep.dev/) | JavaScript・TypeScript の危険な書き方（OWASP Top 10 のルールを含む）、GitHub Actions の設定ミス | 指摘が1件でもある |
+| [Trivy](https://trivy.dev/) | 依存パッケージの既知の脆弱性、設定ミス、ファイル中の秘密情報 | 修正版がある HIGH・CRITICAL の脆弱性 |
+| [Gitleaks](https://gitleaks.io/) | Git の全履歴に混ざった秘密情報（値はログに出さない） | 1件でも見つかる |
+
+ワークフローで使う Action はコミットの SHA で固定し、ツールはチェックサムやイメージのダイジェストで改ざんがないことを確かめてから使います。Dependabot がこれらの更新 PR も作ります。
 
 ## イベントの告知と準備の自動化
 
@@ -88,7 +108,7 @@ Actions の「Events」を手動実行するときは、モードを選べます
 
 ## 依存パッケージの更新
 
-Dependabot が毎週、更新の PR を作ります。patch / minor の更新はテストとビルドが通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
+Dependabot が毎週、更新の PR を作ります。公開されてから7日たった版だけを対象にします（乗っ取られたパッケージが公開直後に配られる事故に備えるため。セキュリティ更新は待たずに届きます）。patch / minor の更新はテストとビルドが通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
 
 ## 素材
 

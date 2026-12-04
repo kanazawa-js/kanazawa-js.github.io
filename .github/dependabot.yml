@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # 公開直後の版を乗っ取られたパッケージが配られる事故に備え、公開から7日待ってから更新する（セキュリティ更新は待たない）
+    cooldown:
+      default-days: 7
     groups:
       dependencies:
         patterns: ['*']
@@ -12,6 +15,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     groups:
       actions:
         patterns: ['*']
