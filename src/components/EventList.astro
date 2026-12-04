@@ -1,0 +1,100 @@
+---
+import { formatEventSchedule, type KzjsEvent } from '../lib/events.mjs';
+
+interface Props {
+	events: KzjsEvent[];
+	emptyText: string;
+	compact?: boolean;
+}
+
+const { events, emptyText, compact = false } = Astro.props;
+---
+
+{
+	events.length === 0 ? (
+		<p class="muted">{emptyText}</p>
+	) : (
+		<ul class:list={['event-list', { compact }]}>
+			{events.map((event) => (
+				<li>
+					<a class="event-title" href={event.url}>
+						{event.title}
+					</a>
+					{!compact && event.catch && <p class="event-catch">{event.catch}</p>}
+					<dl>
+						<dt>日時</dt>
+						<dd>{formatEventSchedule(event)}</dd>
+						{event.place && (
+							<>
+								<dt>会場</dt>
+								<dd>
+									{event.place}
+									{!compact && event.address && event.address !== event.place && (
+										<span class="muted">（{event.address}）</span>
+									)}
+								</dd>
+							</>
+						)}
+						{!compact && event.limit && (
+							<>
+								<dt>定員</dt>
+								<dd>{event.limit}人</dd>
+							</>
+						)}
+					</dl>
+				</li>
+			))}
+		</ul>
+	)
+}
+
+<style>
+	.event-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		gap: 1.25rem;
+	}
+
+	.event-list:not(.compact) li {
+		padding: 1.25rem 1.5rem;
+		border: 1px solid var(--color-divide);
+		border-left: 6px solid var(--color-primary);
+		border-radius: 6px;
+		background: var(--color-surface);
+	}
+
+	.event-title {
+		font-size: 1.25rem;
+		font-weight: 600;
+	}
+
+	.compact .event-title {
+		font-size: 1.05rem;
+		font-weight: 500;
+	}
+
+	.event-catch {
+		margin: 0.25rem 0 0;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0 1rem;
+		margin: 0.5rem 0 0;
+	}
+
+	.compact dl {
+		margin-top: 0;
+	}
+
+	dt {
+		color: var(--color-secondary);
+	}
+
+	dd {
+		margin: 0;
+	}
+</style>

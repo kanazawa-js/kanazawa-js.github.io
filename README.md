@@ -1,38 +1,95 @@
 # Kanazawa.js community page
-Kanazawa.jsのコミュニティページのリポジトリです。
 
-![Kanazawa.js](./static/banner.png)
+Kanazawa.js のコミュニティページ（https://kanazawa-js.github.io/）のリポジトリです。
 
-## :computer: 技術スタック
-- フロントエンド
-  - GatsbyJS (React)
-- ホスティング
-  - Github Pages
+![Kanazawa.js](./public/banner.png)
 
-## :arrow_forward: 開発方法
-1. 本リポジトリをクローンし、プロジェクトリポジトリに移動する。
-2. `npm install`コマンドを使用し、依存パッケージのインストールを行う。
-3. `npm run develop` コマンドを実行し、 [localhost:8000](http://localhost:8000/)でアプリケーションの表示確認を行う。
-4. コードを変更する
+## 技術スタック
 
-```bash 
-$ npm install
-$ npm run develop
+- [Astro](https://astro.build/)（静的サイト）
+- GitHub Pages（GitHub Actions でデプロイ）
+- GitHub Actions（connpass の取得、Discord への告知・リマインド、準備 Issue の作成）
+
+## 開発方法
+
+Node.js 22.23.4 以上が必要です（CI は `.node-version` の版を使います）。
+
+```bash
+npm install
+npm run dev     # http://localhost:4321/ で表示を確認
+npm test        # 日付計算やメッセージ組み立てのテスト
+npm run build   # dist/ に出力
 ```
 
-## :pencil2: 固定ページ編集方法
-コミュニティ概要や行動規範のページを編集する場合は、 `content/pages/[slug]` 配下にある `index.mdx` を変更する。
+## ページを編集する
 
-[MDX](https://github.com/mdx-js/mdx)はマークダウン文書でJSX記法が利用できるフォーマット形式です。基本的にはマークダウンを書いて、ページを編集する形で問題ないです。
+| 編集したいもの | 場所 |
+|---|---|
+| コミュニティ概要・行動規範 | `src/content/pages/<slug>.md`（`/<slug>/` に公開） |
+| イベントレポート | `src/content/posts/<フォルダ>/index.md`（画像は同じフォルダに置き、`./img01.jpg` で参照） |
+| イベント情報 | `data/events.json`（通常は自動で更新される） |
+| ヘッダーのリンク・Discord の招待リンク | `src/consts.ts` |
 
-## :globe_with_meridians: URL設計
-- `/` トップページ
-- `/about` コミュニティ概要
-- `/code-of-conduct` 行動規範
-- `/blog` イベントレポート
+イベントレポートの先頭には、次の項目を書きます。`slug` がそのまま URL（`/meetup-17/`）になります。
 
-## :rocket: デプロイ方法
-開発中はGitHubのmasterにマージされるとGithub Pages自動的にデプロイされます。
+```md
+---
+title: kzjs#17 みんなで「type-challenges」モブプロしました。
+slug: meetup-17
+date: 2022-01-29
+---
+```
 
-## :ledger: ライセンス
+## URL 設計
+
+- `/` トップページ（開催予定のイベント・最近のレポート・過去のイベント）
+- `/about/` コミュニティ概要
+- `/code-of-conduct/` 行動規範
+- `/blog/` イベントレポート一覧
+- `/<slug>/` イベントレポート
+- `/rss.xml`、`/sitemap.xml`
+
+## デプロイ
+
+`master` に push すると `.github/workflows/deploy.yml` が GitHub Pages にデプロイします。
+
+## イベントの告知と準備の自動化
+
+`.github/workflows/events.yml` が毎朝9時（日本時間）に動き、次を行います。
+
+1. connpass API v2 から Kanazawa.js（`kanazawajs`）のイベントを取得し、`data/events.json` を更新する
+2. まだ告知していない開催予定のイベントを、Discord の #お知らせ に投稿する（文面：`.github/discord/announce.md`）
+3. そのイベントの準備 Issue を `.github/ISSUE_TEMPLATE/meetup-prep.md` から作る（ラベル `meetup-prep`）
+4. 開催日の21・14・7・2・1日前と当日に、準備 Issue の未完了項目と申込数を Discord の #通知 に投稿する
+5. `data/` の変更をコミットし、サイトを再デプロイする
+
+告知・Issue 作成・リマインドの済み記録は `data/automation-state.json` に残り、同じ内容を二度投稿しません。
+connpass API キーがない間は、`data/events.json` を手で編集して `master` に push すれば、2 以降が同じように動きます。
+
+Actions の「Events」を手動実行するときは、モードを選べます。
+
+| モード | 動作 |
+|---|---|
+| `normal` | 本番の Webhook に投稿し、Issue を作り、記録を保存する |
+| `test` | 直近のイベント1件の告知とリマインドを、テスト用チャンネルに投稿する。Issue は作らず、記録も保存しない |
+| `dry-run` | 何も投稿せず、投稿内容をログに表示する |
+
+### 必要な設定（Settings → Secrets and variables → Actions）
+
+| 種類 | 名前 | 内容 |
+|---|---|---|
+| Secret | `CONNPASS_API_KEY` | connpass API v2 のキー |
+| Secret | `DISCORD_WEBHOOK_ANNOUNCE` | #お知らせ の Webhook URL |
+| Secret | `DISCORD_WEBHOOK_NOTIFY` | #通知 の Webhook URL |
+| Secret | `DISCORD_WEBHOOK_TEST` | テスト用チャンネルの Webhook URL |
+| Variable | `GA4_MEASUREMENT_ID` | Google Analytics 4 の測定ID（`G-` で始まる） |
+
+未設定の項目がある場合、その処理は省略され、ログに内容だけが表示されます。
+
+## 依存パッケージの更新
+
+Dependabot が毎週、更新の PR を作ります。patch / minor の更新はテストとビルドが通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
+
+## ライセンス
+
 MIT

@@ -1,0 +1,179 @@
+---
+import '../styles/global.css';
+import { NAVIGATION, SITE_DESCRIPTION, SITE_TITLE, SOCIAL_LINKS } from '../consts';
+
+interface Props {
+	title?: string;
+	description?: string;
+	ogType?: 'website' | 'article';
+}
+
+const { title, description = SITE_DESCRIPTION, ogType = 'website' } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_TITLE}` : `${SITE_TITLE} - ${SITE_DESCRIPTION}`;
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+const ogImage = new URL('/banner.png', Astro.site);
+const gaId = import.meta.env.PUBLIC_GA4_ID;
+const currentPath = Astro.url.pathname;
+---
+
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>{pageTitle}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={canonicalURL} />
+		<link rel="icon" type="image/png" href="/favicon-32x32.png" />
+		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
+		<meta name="theme-color" content="#6B46C1" />
+		<meta property="og:type" content={ogType} />
+		<meta property="og:site_name" content={SITE_TITLE} />
+		<meta property="og:title" content={title ?? SITE_TITLE} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={canonicalURL} />
+		<meta property="og:image" content={ogImage} />
+		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:site" content="@knzw_js" />
+		<script is:inline>
+			// 旧サイトと同じくダークを既定にし、選んだ表示を保存する
+			document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
+		</script>
+		{
+			gaId && (
+				<>
+					<script is:inline async src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`} />
+					<script is:inline define:vars={{ gaId }}>
+						window.dataLayer = window.dataLayer || [];
+						function gtag() {
+							dataLayer.push(arguments);
+						}
+						gtag('js', new Date());
+						gtag('config', gaId);
+					</script>
+				</>
+			)
+		}
+	</head>
+	<body>
+		<a class="skip-link" href="#main">本文へ移動</a>
+		<div class="container">
+			<header class="site-header">
+				<div class="header-top">
+					<a class="site-title" href="/" aria-label={`${SITE_TITLE} トップへ`}>{SITE_TITLE}</a>
+					<button class="theme-toggle" type="button" aria-label="ライト／ダーク表示を切り替える">
+						<span aria-hidden="true">◐</span>
+					</button>
+				</div>
+				<div class="header-nav">
+					<nav aria-label="サイト内">
+						{
+							NAVIGATION.map((item) => (
+								<a
+									href={item.href}
+									aria-current={currentPath.startsWith(item.href) ? 'page' : undefined}
+								>
+									{item.title}
+								</a>
+							))
+						}
+					</nav>
+					<div class="social">
+						{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
+					</div>
+				</div>
+			</header>
+			<main id="main">
+				<slot />
+			</main>
+			<footer class="site-footer">
+				<div>&copy; {new Date().getFullYear()} {SITE_TITLE}</div>
+				<div>
+					<a href="https://github.com/kanazawa-js/kanazawa-js.github.io">このサイトのソースコード</a>
+				</div>
+			</footer>
+		</div>
+		<script is:inline>
+			document.querySelector('.theme-toggle')?.addEventListener('click', () => {
+				const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+				document.documentElement.dataset.theme = next;
+				localStorage.setItem('theme', next);
+			});
+		</script>
+	</body>
+</html>
+
+<style>
+	.site-header {
+		margin-bottom: 3rem;
+	}
+
+	.header-top {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.site-title {
+		color: var(--color-heading);
+		text-decoration: none;
+		font-size: 1.75rem;
+		font-weight: 500;
+	}
+
+	.theme-toggle {
+		border: 0;
+		background: none;
+		color: var(--color-secondary);
+		font-size: 1.5rem;
+		cursor: pointer;
+	}
+
+	.theme-toggle:hover {
+		color: var(--color-heading);
+	}
+
+	.header-nav {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1.5rem;
+		margin-top: 1rem;
+		padding-bottom: 1rem;
+		border-bottom: 1px solid var(--color-divide);
+	}
+
+	.header-nav nav,
+	.social {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+	}
+
+	.header-nav a {
+		color: var(--color-secondary);
+		text-decoration: none;
+	}
+
+	.header-nav a:hover,
+	.header-nav a[aria-current='page'] {
+		color: var(--color-heading);
+	}
+
+	.site-footer {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-top: 4rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--color-divide);
+		color: var(--color-secondary);
+	}
+
+	.site-footer a {
+		color: var(--color-secondary);
+	}
+</style>

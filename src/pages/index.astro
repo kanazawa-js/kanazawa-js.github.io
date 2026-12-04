@@ -1,0 +1,78 @@
+---
+import EventList from '../components/EventList.astro';
+import PostList from '../components/PostList.astro';
+import { CONNPASS_URL, DISCORD_INVITE_URL } from '../consts';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { getSortedPosts } from '../lib/content';
+import { splitEvents } from '../lib/events.mjs';
+import data from '../../data/events.json';
+
+const { upcoming, past } = splitEvents(data.events);
+const posts = (await getSortedPosts()).slice(0, 3);
+---
+
+<BaseLayout>
+	<section class="hero">
+		<img src="/banner.png" alt="" width="200" height="200" />
+		<div>
+			<h1>Kanazawa.js</h1>
+			<p class="lead">石川県金沢市のJavaScriptコミュニティです🧑‍💻</p>
+			<p>Web FrontendからNode.jsまで、ゆるっと交流したい方は気軽にどうぞ🤝</p>
+			<p class="hero-links">
+				{DISCORD_INVITE_URL && <a href={DISCORD_INVITE_URL}>Discordに参加する</a>}
+				<a href={CONNPASS_URL}>connpassでイベントを見る</a>
+			</p>
+		</div>
+	</section>
+
+	<h2 class="section-title">開催予定のイベント</h2>
+	<EventList
+		events={upcoming}
+		emptyText="現在、開催予定のイベントはありません。connpassのグループをフォローすると、新しいイベントの通知が届きます。"
+	/>
+
+	<h2 class="section-title">イベントレポート</h2>
+	<PostList posts={posts} />
+	<p><a href="/blog/">レポートの一覧へ</a></p>
+
+	<h2 class="section-title">過去のイベント</h2>
+	<EventList events={past.slice(0, 5)} emptyText="まだありません。" compact />
+	<p><a href={CONNPASS_URL}>すべてのイベントはconnpassで見られます</a></p>
+</BaseLayout>
+
+<style>
+	.hero {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 2rem;
+		margin: 4rem 0 5rem;
+		text-align: center;
+	}
+
+	.hero img {
+		width: 200px;
+		height: 200px;
+		border-radius: 8px;
+	}
+
+	.hero h1 {
+		margin: 0 0 0.5rem;
+		font-size: clamp(2.5rem, 8vw, 4.5rem);
+	}
+
+	.lead {
+		font-size: 1.35rem;
+		font-weight: 600;
+		color: var(--color-heading);
+		margin: 0;
+	}
+
+	.hero-links {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 0.75rem 1.5rem;
+	}
+</style>

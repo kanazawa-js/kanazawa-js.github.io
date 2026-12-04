@@ -1,30 +1,45 @@
 name: Deploy
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - master
+    branches: [master]
+  # イベント自動化（events.yml）からも呼び出す
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-
-      - name: setup node 16.x
-        uses: actions/setup-node@v1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: '16.x'
-
-      - name: install
-        run: npm install
-
-      - name: build
-        run: npm run build
-
-      - name: deploy
-        uses: peaceiris/actions-gh-pages@v3
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+        env:
+          # リポジトリの Variables に GA4 の測定ID（G-XXXX）を登録すると計測タグが入る
+          PUBLIC_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+      - uses: actions/upload-pages-artifact@v5
         with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
