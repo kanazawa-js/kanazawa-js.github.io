@@ -7,6 +7,7 @@ import HeroScene from '../components/HeroScene.astro';
 import { CONNPASS_URL, DISCORD_INVITE_URL, SITE_DESCRIPTION } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getSortedPosts } from '../lib/content';
+import { withBase } from '../lib/paths';
 import { formatEventSchedule, splitEvents } from '../lib/events.mjs';
 import data from '../../data/events.json';
 
@@ -80,7 +81,7 @@ const channels = [
 		{
 			allPosts.length > HOME_POST_COUNT && (
 				<p class="more">
-					<a href="/blog/">レポートの一覧へ</a>
+					<a href={withBase('/blog/')}>レポートの一覧へ</a>
 				</p>
 			)
 		}
@@ -105,7 +106,7 @@ const channels = [
 		<p>
 			誰もが安心して参加できるよう、参加者と運営の全員に行動規範への協力をお願いしています。
 		</p>
-		<p class="more"><a href="/code-of-conduct/">行動規範を読む</a></p>
+		<p class="more"><a href={withBase('/code-of-conduct/')}>行動規範を読む</a></p>
 	</section>
 </BaseLayout>
 

@@ -2,6 +2,7 @@
 import { CONNPASS_URL } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { splitEvents } from '../lib/events.mjs';
+import { withBase } from '../lib/paths';
 import data from '../../data/events.json';
 
 const [next] = splitEvents(data.events).upcoming;
@@ -11,9 +12,9 @@ const [next] = splitEvents(data.events).upcoming;
 	<h1>ページが見つかりません</h1>
 	<p>お探しのページは移動または削除された可能性があります。</p>
 	<ul>
-		<li><a href="/">トップページ{next && '（次回のイベント）'}</a></li>
-		<li><a href="/blog/">イベントレポート一覧</a></li>
-		<li><a href="/about/">コミュニティ概要</a></li>
+		<li><a href={withBase('/')}>トップページ{next && '（次回のイベント）'}</a></li>
+		<li><a href={withBase('/blog/')}>イベントレポート一覧</a></li>
+		<li><a href={withBase('/about/')}>コミュニティ概要</a></li>
 		<li><a href={CONNPASS_URL}>connpass のイベント一覧</a></li>
 	</ul>
 </BaseLayout>

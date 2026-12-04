@@ -53,7 +53,7 @@ body {
 body {
 	margin: 0;
 	/* 和紙に金箔を散らしたように、大きさの違う2枚のタイルを重ねて繰り返しを目立たなくする */
-	background-image: url('/kinpaku-a.svg'), url('/kinpaku-b.svg');
+	background-image: url('../assets/kinpaku/kinpaku-a.svg'), url('../assets/kinpaku/kinpaku-b.svg');
 	background-position:
 		0 0,
 		217px 131px;

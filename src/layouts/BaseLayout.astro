@@ -3,6 +3,7 @@ import '../styles/global.css';
 import BackToTop from '../components/BackToTop.astro';
 import Tsuzumimon from '../components/Tsuzumimon.astro';
 import { NAVIGATION, SITE_DESCRIPTION, SITE_TITLE, SOCIAL_LINKS } from '../consts';
+import { isPreview, withBase } from '../lib/paths';
 
 interface Props {
 	title?: string;
@@ -17,9 +18,9 @@ interface Props {
 const { title, description = SITE_DESCRIPTION, ogType = 'website', currentNav, hideSiteTitle = false } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE_TITLE}` : `${SITE_TITLE}｜石川県金沢市のJavaScriptコミュニティ`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
-const ogImage = new URL('/banner.png', Astro.site);
+const ogImage = new URL(withBase('/banner.png'), Astro.site);
 const gaId = import.meta.env.PUBLIC_GA4_ID;
-const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.startsWith(item.href))?.href;
+const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.startsWith(withBase(item.href)))?.href;
 ---
 
 <!doctype html>
@@ -30,9 +31,10 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		<title>{pageTitle}</title>
 		<meta name="description" content={description} />
 		<link rel="canonical" href={canonicalURL} />
-		<link rel="icon" type="image/png" href="/favicon-32x32.png" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
+		{isPreview && <meta name="robots" content="noindex" />}
+		<link rel="icon" type="image/png" href={withBase('/favicon-32x32.png')} />
+		<link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href={withBase('/rss.xml')} />
 		<meta name="theme-color" content="#f6f3ea" media="(prefers-color-scheme: light)" />
 		<meta name="theme-color" content="#151a22" media="(prefers-color-scheme: dark)" />
 		<meta property="og:type" content={ogType} />
@@ -76,14 +78,14 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		<a class="skip-link" href="#main">本文へ移動</a>
 		<div class="container">
 			<header class="site-header">
-				<a class="site-title" href="/" aria-label={`${SITE_TITLE} トップへ`}>
-					<img src="/banner.png" alt="" width="40" height="40" />
+				<a class="site-title" href={withBase('/')} aria-label={`${SITE_TITLE} トップへ`}>
+					<img src={withBase('/banner.png')} alt="" width="40" height="40" />
 					{!hideSiteTitle && <span>{SITE_TITLE}</span>}
 				</a>
 				<nav aria-label="サイト内">
 					{
 						NAVIGATION.map((item) => (
-							<a href={item.href} aria-current={current === item.href ? 'page' : undefined}>
+							<a href={withBase(item.href)} aria-current={current === item.href ? 'page' : undefined}>
 								{item.title}
 							</a>
 						))
@@ -114,7 +116,7 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 					<div>&copy; {new Date().getFullYear()} {SITE_TITLE}</div>
 					<div class="footer-links">
 						{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
-						<a href="/rss.xml">RSS</a>
+						<a href={withBase('/rss.xml')}>RSS</a>
 					</div>
 				</div>
 			</footer>

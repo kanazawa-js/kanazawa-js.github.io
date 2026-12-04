@@ -3,6 +3,7 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import { CONNPASS_URL } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { formatEventSchedule, formatPostDate, jstDateKey, splitEvents } from '../lib/events.mjs';
+import { withBase } from '../lib/paths';
 import data from '../../data/events.json';
 
 type Props =
@@ -38,7 +39,7 @@ const [next] = splitEvents(data.events).upcoming;
 		{
 			kind === 'post' && (
 				<p class="back">
-					<a href="/blog/">← イベントレポート一覧</a>
+					<a href={withBase('/blog/')}>← イベントレポート一覧</a>
 				</p>
 			)
 		}

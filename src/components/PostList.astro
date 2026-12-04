@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import { formatPostDate } from '../lib/events.mjs';
+import { withBase } from '../lib/paths';
 
 interface Props {
 	posts: CollectionEntry<'posts'>[];
@@ -16,7 +17,7 @@ const { posts } = Astro.props;
 				<time class="meta" datetime={post.data.date.toISOString()}>
 					{formatPostDate(post.data.date)}
 				</time>
-				<a href={`/${post.id}/`}>{post.data.title}</a>
+				<a href={withBase(`/${post.id}/`)}>{post.data.title}</a>
 			</li>
 		))
 	}
