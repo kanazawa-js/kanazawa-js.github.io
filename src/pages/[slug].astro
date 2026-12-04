@@ -61,7 +61,7 @@ const [next] = splitEvents(data.events).upcoming;
 	</article>
 
 	{
-		kind === 'post' && (
+		(kind === 'post' || entry.id === 'about') && (
 			<aside class="after-post" aria-label="次回のイベント">
 				{next ? (
 					<>
@@ -88,24 +88,20 @@ const [next] = splitEvents(data.events).upcoming;
 
 <style>
 	.back {
-		margin: 0 0 1rem;
+		margin: 0 0 0.5rem;
+		font-size: 0.95rem;
 	}
 
 	.archived {
-		padding: 0.75rem 1rem;
-		border: 1px solid var(--color-border);
-		border-radius: 6px;
-		background: var(--color-surface);
+		color: var(--color-muted);
 		font-size: 0.95rem;
 	}
 
 	.after-post {
-		max-width: 42rem;
-		margin-top: 3rem;
-		padding: 1.5rem;
-		border: 1px solid var(--color-border);
-		border-radius: 8px;
-		background: var(--color-surface);
+		max-width: var(--measure);
+		margin-top: 3.5rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--color-rule);
 	}
 
 	.after-post p {

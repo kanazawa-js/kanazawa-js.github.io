@@ -18,6 +18,7 @@ const DAY_MS = 86_400_000;
  * @property {string} [open_status] preopen / open / close / cancelled
  * @property {string} [published_at]
  * @property {string} [hash_tag]
+ * @property {string} [fee] 参加費。connpass API にないため data/events.json に手で書く（例：無料、1,000円）
  */
 
 // data/events.json に保存する項目。参加者数など毎日変わる値は保存しない（不要なコミットを防ぐため）。
@@ -53,13 +54,14 @@ export function normalizeEvent(event) {
 
 /**
  * 既存のイベント一覧に API の取得結果を重ねる。同じIDは API の値で上書きし、開催日の新しい順に並べる。
+ * 参加費など API にない項目は、手で書いた値を残す。
  * @param {KzjsEvent[]} existing
  * @param {Record<string, any>[]} fetched
  */
 export function mergeEvents(existing, fetched) {
 	const byId = new Map(existing.map((event) => [event.id, event]));
 	for (const event of fetched) {
-		byId.set(event.id, normalizeEvent(event));
+		byId.set(event.id, { ...byId.get(event.id), ...normalizeEvent(event) });
 	}
 	return [...byId.values()].sort(
 		(a, b) => Date.parse(b.started_at) - Date.parse(a.started_at) || b.id - a.id,
@@ -145,11 +147,27 @@ export function formatEventSchedule(event) {
 }
 
 /**
- * 記事の日付を「2020/08/29」の形で返す。
- * @param {Date} date
+ * 一覧で使う日付を「2020.08.29」の形で返す。
+ * @param {string | number | Date} date
  */
 export function formatPostDate(date) {
-	return jstDateKey(date).replaceAll('-', '/');
+	return jstDateKey(date).replaceAll('-', '.');
+}
+
+/**
+ * 日本時間の曜日を「土」の形で返す。
+ * @param {string | number | Date} date
+ */
+export function jstWeekday(date) {
+	return new Intl.DateTimeFormat('ja-JP', { timeZone: TIME_ZONE, weekday: 'short' }).format(new Date(date));
+}
+
+/**
+ * イベント一覧で使う日付を「2024.08.31（土）」の形で返す。
+ * @param {string | number | Date} date
+ */
+export function formatListDate(date) {
+	return `${formatPostDate(date)}（${jstWeekday(date)}）`;
 }
 
 /**

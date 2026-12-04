@@ -1,8 +1,10 @@
 ---
+import DaysLeft from '../components/DaysLeft.astro';
 import EventList from '../components/EventList.astro';
 import NextEvent from '../components/NextEvent.astro';
 import PostList from '../components/PostList.astro';
-import { CONNPASS_URL, SITE_DESCRIPTION } from '../consts';
+import HeroScene from '../components/HeroScene.astro';
+import { CONNPASS_URL, DISCORD_INVITE_URL, SITE_DESCRIPTION } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getSortedPosts } from '../lib/content';
 import { formatEventSchedule, splitEvents } from '../lib/events.mjs';
@@ -16,120 +18,259 @@ const posts = allPosts.slice(0, HOME_POST_COUNT);
 const description = next
 	? `${SITE_DESCRIPTION}。次回「${next.title}」は${formatEventSchedule(next)}に開催します。`
 	: SITE_DESCRIPTION;
+
+const channels = [
+	...(DISCORD_INVITE_URL
+		? [{ name: 'Discord', href: DISCORD_INVITE_URL, text: 'イベントのお知らせや、日々の雑談をしています。' }]
+		: []),
+	{ name: 'connpass', href: CONNPASS_URL, text: 'イベントの告知と申し込みはこちら。グループをフォローすると通知が届きます。' },
+	{ name: 'X', href: 'https://x.com/knzw_js', text: '@knzw_js でお知らせします。ハッシュタグは #kzjs です。' },
+];
 ---
 
-<BaseLayout description={description}>
+<BaseLayout description={description} hideSiteTitle>
 	<section class="hero">
-		<img src="/banner.png" alt="" width="200" height="200" />
-		<div>
+		<div class="hero-art">
+			<HeroScene />
+		</div>
+		<div class="hero-text">
 			<h1>Kanazawa.js</h1>
-			<p class="lead">石川県金沢市のJavaScriptコミュニティです🧑‍💻</p>
-			<p>Web FrontendからNode.jsまで、ゆるっと交流したい方は気軽にどうぞ🤝</p>
+			<p class="tagline">石川県金沢市の<wbr /><span class="nowrap">JavaScript コミュニティです</span></p>
+			<!-- スマホでは次回のイベントを先に見せるため、同じ文をイベントの後ろにも置き、表示を切り替える -->
+			<p class="sub sub-hero">
+				<span class="sentence"><span>作ったもの、</span><span>触ってみたもの、</span><span>困っていること。</span></span><span class="sentence"><span>JavaScript の話を</span><span>持ち寄って、</span><span>ゆるく話す</span><span>集まりです。</span></span>
+			</p>
 		</div>
 	</section>
 
-	<NextEvent event={next} />
+	<section class="block">
+		<div class="events-heading">
+			<h2>イベント</h2>
+			{next && <DaysLeft startedAt={next.started_at} />}
+		</div>
+		<NextEvent event={next} />
+		{
+			laterEvents.length > 0 && (
+				<>
+					<h3 class="list-title">そのほかの開催予定</h3>
+					<EventList events={laterEvents} />
+				</>
+			)
+		}
+		{
+			past.length > 0 && (
+				<>
+					<h3 class="list-title">これまでのイベント</h3>
+					<EventList events={past.slice(0, 3)} />
+				</>
+			)
+		}
+		<p class="more">
+			<a href={CONNPASS_URL}>すべてのイベントを connpass で見る</a>
+		</p>
+	</section>
 
-	{
-		laterEvents.length > 0 && (
-			<>
-				<h2 class="section-title">そのほかの開催予定</h2>
-				<EventList events={laterEvents} />
-			</>
-		)
-	}
+	<p class="sub sub-after">
+		<span class="sentence"><span>作ったもの、</span><span>触ってみたもの、</span><span>困っていること。</span></span><span class="sentence"><span>JavaScript の話を</span><span>持ち寄って、</span><span>ゆるく話す</span><span>集まりです。</span></span>
+	</p>
 
-	{
-		past.length > 0 && (
-			<>
-				<h2 class="section-title">過去のイベント</h2>
-				<EventList events={past.slice(0, 5)} />
+	<section class="block">
+		<h2>イベントレポート</h2>
+		<PostList posts={posts} />
+		{
+			allPosts.length > HOME_POST_COUNT && (
 				<p class="more">
-					<a href={CONNPASS_URL}>すべてのイベントをconnpassで見る</a>
+					<a href="/blog/">レポートの一覧へ</a>
 				</p>
-			</>
-		)
-	}
+			)
+		}
+	</section>
 
-	<h2 class="section-title">イベントレポート</h2>
-	<PostList posts={posts} />
-	{
-		allPosts.length > HOME_POST_COUNT && (
-			<p class="more">
-				<a href="/blog/">レポートの一覧へ</a>
-			</p>
-		)
-	}
+	<section class="block">
+		<h2>参加する・つながる</h2>
+		<ul class="channels">
+			{
+				channels.map((c) => (
+					<li>
+						<a href={c.href}>{c.name}</a>
+						<p>{c.text}</p>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<section class="block">
+		<h2>行動規範</h2>
+		<p>
+			誰もが安心して参加できるよう、参加者と運営の全員に行動規範への協力をお願いしています。
+		</p>
+		<p class="more"><a href="/code-of-conduct/">行動規範を読む</a></p>
+	</section>
 </BaseLayout>
 
 <style>
 	.hero {
+		position: relative;
+		display: grid;
+		align-items: center;
+		min-block-size: clamp(260px, 26vw, 320px);
+		margin: -1rem 0 1rem;
+	}
+
+	.hero-art {
+		position: absolute;
+		inset-block-start: 0;
+		inset-inline-end: -1rem;
+		inline-size: min(40%, 400px);
+		pointer-events: none;
+	}
+
+	.hero-text {
+		position: relative;
+		max-width: 36rem;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: clamp(3rem, 8vw, 4.75rem);
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: 0;
+	}
+
+	.tagline {
+		margin: 1.25rem 0 0;
+		font-size: clamp(1.15rem, 2.6vw, 1.5rem);
+		font-weight: 700;
+		word-break: auto-phrase;
+	}
+
+	.nowrap {
+		white-space: nowrap;
+	}
+
+	/* 句点の後と文節の切れ目でだけ折り返す */
+	.sub .sentence {
+		display: inline-block;
+	}
+
+	.sub .sentence span {
+		white-space: nowrap;
+	}
+
+	.sub {
+		margin: 0.5rem 0 0;
+		color: var(--color-muted);
+	}
+
+	.block {
+		margin-top: 5rem;
+	}
+
+	.hero + .block {
+		margin-top: 2.5rem;
+	}
+
+	.block h2 {
+		margin: 0 0 1.5rem;
+		font-size: clamp(1.5rem, 3.5vw, 2rem);
+	}
+
+	.events-heading {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		justify-content: center;
-		gap: 1rem 2.5rem;
-		margin: 3rem 0 3.5rem;
-		text-align: center;
+		align-items: baseline;
+		gap: 0.5rem 1rem;
+		margin-bottom: 1.5rem;
 	}
 
-	.hero img {
-		width: 200px;
-		height: 200px;
-		border-radius: 8px;
+	.events-heading h2 {
+		margin: 0;
 	}
 
-	.hero h1 {
-		margin: 0 0 0.5rem;
-		font-size: clamp(2.5rem, 8vw, 4.5rem);
-		letter-spacing: -0.02em;
+	.list-title {
+		margin: 2.5rem 0 0.25rem;
+		font-size: 1.1rem;
+		color: var(--color-muted);
 	}
 
-	.hero p {
-		margin: 0.5rem 0 0;
-	}
-
-	.lead {
-		font-size: 1.35rem;
-		font-weight: 600;
-		color: var(--color-heading);
+	.sub-after {
+		display: none;
 	}
 
 	.more {
-		margin-top: 1rem;
+		margin-top: 1.25rem;
 	}
 
-	/* スマホではロゴを見出しの横に小さく置き、説明文は全幅で読ませる */
+	.channels {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+		gap: 1.5rem 2.5rem;
+	}
+
+	.channels a {
+		font-size: 1.35rem;
+		font-weight: 800;
+		color: var(--color-ink);
+		text-decoration-color: var(--color-rope);
+	}
+
+	.channels p {
+		margin: 0.35rem 0 0;
+		color: var(--color-muted);
+		font-size: 0.95rem;
+	}
+
 	@media (max-width: 640px) {
+		/* スマホでは余白を詰め、次回のイベントを最初の画面に入れる */
 		.hero {
-			display: grid;
-			grid-template-columns: 64px 1fr;
-			align-items: center;
-			gap: 0.25rem 1rem;
-			margin: 0.5rem 0 1.5rem;
-			text-align: start;
-		}
-
-		.hero > div {
-			display: contents;
-		}
-
-		.hero img {
-			width: 64px;
-			height: 64px;
-		}
-
-		.hero h1 {
+			min-block-size: 0;
 			margin: 0;
-			font-size: 2.25rem;
+			padding: 0;
 		}
 
-		.hero p {
-			grid-column: 1 / -1;
+		h1 {
+			font-size: 3.1rem;
 		}
 
-		.lead {
-			font-size: 1.1rem;
+		.tagline {
+			margin-top: 0.75rem;
+		}
+
+		/* スマホでは絵を見出しの上に小さく置き、文字と重ねない */
+		.hero-art {
+			position: static;
+			inline-size: 150px;
+			margin: 0 -0.5rem 0.75rem auto;
+		}
+
+		.block {
+			margin-top: 3rem;
+		}
+
+		.hero + .block {
+			margin-top: 2rem;
+		}
+
+		.block h2 {
+			margin-bottom: 1rem;
+		}
+
+		.events-heading {
+			margin-bottom: 1rem;
+		}
+
+		.sub-hero {
+			display: none;
+		}
+
+		.sub-after {
+			display: block;
+			margin: 3rem 0 0;
 		}
 	}
 </style>

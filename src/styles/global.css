@@ -1,34 +1,40 @@
+@import '@fontsource-variable/noto-sans-jp';
+
+/*
+ * 冬の金沢：雪の生成り色の地に墨色の文字。
+ * 線とアクセントには雪吊りの縄の色（ロゴの線の色）を使う。
+ */
 :root {
-	--color-text: #2d3748;
-	--color-heading: #000;
-	--color-primary: #6b46c1;
-	--color-secondary: #5f6c80;
-	--color-background: #fff;
-	--color-divide: #cbd5e0;
-	--color-surface: #f7fafc;
-	--color-border: #a0aec0;
-	/* ロゴの黄色。次回イベントの日付だけに使い、文字は常に黒にする */
+	--color-ground: #f6f3ea;
+	--color-ink: #23262b;
+	--color-muted: #5e6269;
+	--color-rope: #7c6713;
+	--color-link: #6b5810;
+	--color-rule: #d9d3c3;
+	--color-button: #23262b;
+	--color-on-button: #f6f3ea;
+	--color-button-hover: #6b5810;
 	--color-logo-yellow: #ffe952;
-	--color-on-logo-yellow: #000;
-	--color-on-primary: #fff;
-	--color-button: #6b46c1;
-	--color-selection: rgb(107 70 193 / 0.25);
+	--color-selection: rgb(255 233 82 / 0.6);
 	--font-body:
-		-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Hiragino Sans', 'Noto Sans JP', Roboto,
-		'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+		'Noto Sans JP Variable', 'Hiragino Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont,
+		'Segoe UI', sans-serif;
+	--measure: 42rem;
 	color-scheme: light;
 }
 
+/* 雪の夜 */
 :root[data-theme='dark'] {
-	--color-text: #cbd5e0;
-	--color-heading: #fff;
-	--color-primary: #a78bfa;
-	--color-secondary: #8a99ae;
-	--color-background: #1a202c;
-	--color-divide: #2d3748;
-	--color-surface: #232b3a;
-	--color-border: #4a5568;
-	--color-selection: rgb(159 122 234 / 0.35);
+	--color-ground: #151a22;
+	--color-ink: #ebe8e0;
+	--color-muted: #a2a8b2;
+	--color-rope: #b89e3a;
+	--color-link: #e3cd63;
+	--color-rule: #2c333f;
+	--color-button: #ebe8e0;
+	--color-on-button: #151a22;
+	--color-button-hover: #e3cd63;
+	--color-selection: rgb(227 205 99 / 0.35);
 	color-scheme: dark;
 }
 
@@ -38,53 +44,47 @@
 	box-sizing: border-box;
 }
 
+html,
+body {
+	/* ヒーローの絵を画面の外へはみ出させても、横スクロールを出さない */
+	overflow-x: clip;
+}
+
 body {
 	margin: 0;
+	/* 和紙に金箔を散らしたように、大きさの違う2枚のタイルを重ねて繰り返しを目立たなくする */
+	background-image: url('/kinpaku-a.svg'), url('/kinpaku-b.svg');
+	background-position:
+		0 0,
+		217px 131px;
 	font-family: var(--font-body);
-	line-height: 1.75;
-	color: var(--color-text);
-	background: var(--color-background);
+	font-size: 1.0625rem;
+	line-height: 1.85;
+	letter-spacing: 0.03em;
+	color: var(--color-ink);
+	background-color: var(--color-ground);
 	-webkit-font-smoothing: antialiased;
 }
 
 .container {
-	max-width: 1024px;
+	max-width: 960px;
 	margin: 0 auto;
-	padding: 1.5rem;
+	padding: 1.25rem 1.5rem 2rem;
 }
 
 @media (min-width: 640px) {
 	.container {
-		padding: 2rem;
+		padding: 1.5rem 2.5rem 3rem;
 	}
 }
 
 h1,
 h2,
-h3,
-h4 {
-	color: var(--color-heading);
-	line-height: 1.35;
-}
-
-a {
-	color: var(--color-primary);
-	text-underline-offset: 0.25em;
-	text-decoration-thickness: 1px;
-}
-
-a:hover {
-	text-decoration-thickness: 2px;
-}
-
-:focus-visible {
-	outline: 2px solid var(--color-primary);
-	outline-offset: 3px;
-	border-radius: 2px;
-}
-
-::selection {
-	background: var(--color-selection);
+h3 {
+	color: var(--color-ink);
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.04em;
 }
 
 h1,
@@ -102,23 +102,31 @@ dd {
 	text-wrap: pretty;
 }
 
-.button {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.5rem;
-	min-block-size: 44px;
-	padding: 0.5rem 1.25rem;
-	border-radius: 6px;
-	background: var(--color-button);
-	color: var(--color-on-primary);
-	font-weight: 600;
-	text-decoration: none;
-	box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
-	transition: background-color 0.2s ease-out;
+body {
+	/* 小さい仮名や長音で行を始めない */
+	line-break: strict;
 }
 
-.button:hover {
-	background: #553c9a;
+a {
+	color: var(--color-link);
+	text-decoration-color: var(--color-rope);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-rope);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+::selection {
+	background: var(--color-selection);
+	color: inherit;
 }
 
 img {
@@ -135,58 +143,83 @@ img {
 	left: 1rem;
 	top: 1rem;
 	padding: 0.5rem 1rem;
-	background: var(--color-background);
+	background: var(--color-ground);
 	z-index: 10;
 }
 
+.button {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+	padding: 0.5rem 1.5rem;
+	border-radius: 4px;
+	background: var(--color-button);
+	color: var(--color-on-button);
+	font-weight: 700;
+	text-decoration: none;
+	transition: background-color 0.2s ease-out;
+}
+
+.button:hover {
+	background: var(--color-button-hover);
+	color: var(--color-on-button);
+}
+
+:root[data-theme='dark'] .button:hover {
+	color: #151a22;
+}
+
 .section-title {
-	font-size: 1.5rem;
-	margin: 3rem 0 1rem;
+	font-size: 1.25rem;
+	margin: 3.5rem 0 1.25rem;
 	padding-bottom: 0.5rem;
-	border-bottom: 1px solid var(--color-divide);
+	border-bottom: 1px solid var(--color-rule);
 }
 
 .muted {
-	color: var(--color-secondary);
+	color: var(--color-muted);
 }
 
 .prose {
-	max-width: 42rem;
-	font-size: 1.05rem;
+	max-width: var(--measure);
+}
+
+.prose h1 {
+	font-size: clamp(1.6rem, 4vw, 2.1rem);
+	margin: 0.5rem 0 0.75rem;
 }
 
 .prose h2 {
-	font-size: 1.5rem;
-	margin: 2.5rem 0 0.75rem;
+	font-size: 1.4rem;
+	margin: 2.75rem 0 0.75rem;
 }
 
 .prose h3 {
-	font-size: 1.25rem;
+	font-size: 1.15rem;
 	margin: 2rem 0 0.5rem;
+}
+
+.prose blockquote {
+	margin: 1.5rem 0;
+	padding: 0.25rem 1.25rem;
+	border-inline-start: 2px solid var(--color-rope);
+}
+
+.prose code {
+	padding: 0.1em 0.35em;
+	border-radius: 3px;
+	background: var(--color-rule);
+	font-size: 0.9em;
 }
 
 /* 画像と同じ段落に書かれた説明文を、本文と見分けられるようにする */
 .prose p:has(> img) {
 	font-size: 0.9rem;
-	color: var(--color-secondary);
+	color: var(--color-muted);
 }
 
 .prose img {
 	display: block;
 	margin-bottom: 0.5rem;
-	border-radius: 4px;
-}
-
-.prose blockquote {
-	margin: 1.5rem 0;
-	padding-left: 1.5rem;
-	border-left: 6px solid var(--color-primary);
-	font-style: italic;
-}
-
-.prose code {
-	padding: 0.1em 0.35em;
-	border-radius: 4px;
-	background: var(--color-surface);
-	font-size: 0.9em;
+	border-radius: 2px;
 }

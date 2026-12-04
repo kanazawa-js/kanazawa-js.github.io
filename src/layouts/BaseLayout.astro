@@ -1,5 +1,7 @@
 ---
 import '../styles/global.css';
+import BackToTop from '../components/BackToTop.astro';
+import Tsuzumimon from '../components/Tsuzumimon.astro';
 import { NAVIGATION, SITE_DESCRIPTION, SITE_TITLE, SOCIAL_LINKS } from '../consts';
 
 interface Props {
@@ -8,9 +10,11 @@ interface Props {
 	ogType?: 'website' | 'article';
 	/** ナビゲーションで現在地として示す項目の href。省略時は URL から判断する */
 	currentNav?: string;
+	/** 本文の見出しにサイト名があるページでは、ヘッダーをロゴだけにする */
+	hideSiteTitle?: boolean;
 }
 
-const { title, description = SITE_DESCRIPTION, ogType = 'website', currentNav } = Astro.props;
+const { title, description = SITE_DESCRIPTION, ogType = 'website', currentNav, hideSiteTitle = false } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE_TITLE}` : `${SITE_TITLE}｜石川県金沢市のJavaScriptコミュニティ`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/banner.png', Astro.site);
@@ -29,7 +33,8 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		<link rel="icon" type="image/png" href="/favicon-32x32.png" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="alternate" type="application/rss+xml" title={SITE_TITLE} href="/rss.xml" />
-		<meta name="theme-color" content="#6B46C1" />
+		<meta name="theme-color" content="#f6f3ea" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#151a22" media="(prefers-color-scheme: dark)" />
 		<meta property="og:type" content={ogType} />
 		<meta property="og:site_name" content={SITE_TITLE} />
 		<meta property="og:title" content={title ?? SITE_TITLE} />
@@ -39,12 +44,17 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		<meta name="twitter:card" content="summary" />
 		<meta name="twitter:site" content="@knzw_js" />
 		<script is:inline>
-			// 旧サイトと同じくダークを既定にし、選んだ表示を保存する。保存できないブラウザでもダークで表示する
-			try {
-				document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
-			} catch {
-				document.documentElement.dataset.theme = 'dark';
-			}
+			// 選んだ表示を優先し、未選択なら OS の設定に合わせる（既定はライト）
+			(() => {
+				let saved = null;
+				try {
+					saved = localStorage.getItem('theme');
+				} catch {
+					// 保存できないブラウザでも OS の設定で表示する
+				}
+				const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+				document.documentElement.dataset.theme = saved ?? (prefersDark ? 'dark' : 'light');
+			})();
 		</script>
 		{
 			gaId && (
@@ -66,44 +76,46 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		<a class="skip-link" href="#main">本文へ移動</a>
 		<div class="container">
 			<header class="site-header">
-				<div class="header-top">
-					<a class="site-title" href="/" aria-label={`${SITE_TITLE} トップへ`}>{SITE_TITLE}</a>
-					<button class="theme-toggle" type="button" aria-label="ライト表示に切り替える">
-						<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-							<circle cx="12" cy="12" r="4"></circle>
-							<path
-								d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
-							></path>
-						</svg>
-						<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
-							<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path>
-						</svg>
-					</button>
-				</div>
-				<div class="header-nav">
-					<nav aria-label="サイト内">
-						{
-							NAVIGATION.map((item) => (
-								<a href={item.href} aria-current={current === item.href ? 'page' : undefined}>
-									{item.title}
-								</a>
-							))
-						}
-					</nav>
-					<div class="social">
-						{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
-					</div>
-				</div>
+				<a class="site-title" href="/" aria-label={`${SITE_TITLE} トップへ`}>
+					<img src="/banner.png" alt="" width="40" height="40" />
+					{!hideSiteTitle && <span>{SITE_TITLE}</span>}
+				</a>
+				<nav aria-label="サイト内">
+					{
+						NAVIGATION.map((item) => (
+							<a href={item.href} aria-current={current === item.href ? 'page' : undefined}>
+								{item.title}
+							</a>
+						))
+					}
+				</nav>
+				<button class="theme-toggle" type="button" aria-label="ダーク表示に切り替える">
+					<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+						<circle cx="12" cy="12" r="4"></circle>
+						<path
+							d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+						></path>
+					</svg>
+					<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path>
+					</svg>
+				</button>
 			</header>
 			<main id="main">
 				<slot />
 			</main>
 			<footer class="site-footer">
-				<div>&copy; {new Date().getFullYear()} {SITE_TITLE}</div>
-				<div class="footer-links">
-					{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
-					<a href="/rss.xml">RSS</a>
-					<a href="https://github.com/kanazawa-js/kanazawa-js.github.io">このサイトのソースコード</a>
+				<div class="farewell">
+					<div class="gate">
+						<Tsuzumimon />
+					</div>
+				</div>
+				<div class="footer-bottom">
+					<div>&copy; {new Date().getFullYear()} {SITE_TITLE}</div>
+					<div class="footer-links">
+						{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
+						<a href="/rss.xml">RSS</a>
+					</div>
 				</div>
 			</footer>
 		</div>
@@ -131,25 +143,81 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 				});
 			})();
 		</script>
+		<BackToTop />
+		<script is:inline>
+			// 鼓門は、ページの終わりに近づいたときに浮かび上がらせる
+			(() => {
+				const gate = document.querySelector('.gate');
+				if (!gate || !('IntersectionObserver' in window)) return;
+				if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+				gate.classList.add('is-waiting');
+				const observer = new IntersectionObserver(
+					(entries) => {
+						if (entries.some((entry) => entry.isIntersecting)) {
+							gate.classList.remove('is-waiting');
+							observer.disconnect();
+						}
+					},
+					{ rootMargin: '0px 0px -10% 0px' },
+				);
+				observer.observe(gate);
+			})();
+		</script>
 	</body>
 </html>
 
 <style>
 	.site-header {
-		margin-bottom: 2.5rem;
-	}
-
-	.header-top {
-		display: flex;
+		display: grid;
+		grid-template-columns: auto 1fr auto;
 		align-items: center;
-		justify-content: space-between;
+		gap: 0 1.5rem;
+		margin-bottom: 2.5rem;
+		padding-bottom: 0.5rem;
+		border-bottom: 1px solid var(--color-rule);
 	}
 
 	.site-title {
-		color: var(--color-heading);
+		display: inline-flex;
+		align-items: center;
+		gap: 0.75rem;
+		min-block-size: 48px;
+		color: var(--color-ink);
 		text-decoration: none;
-		font-size: 1.75rem;
-		font-weight: 500;
+		font-size: 1.3rem;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	.site-title img {
+		border-radius: 3px;
+	}
+
+	nav {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+	}
+
+	nav a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 44px;
+		padding-inline: 0.6rem;
+		color: var(--color-muted);
+		text-decoration: none;
+	}
+
+	nav a:hover,
+	nav a[aria-current='page'] {
+		color: var(--color-ink);
+	}
+
+	nav a[aria-current='page'] {
+		text-decoration: underline;
+		text-decoration-color: var(--color-rope);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.5em;
 	}
 
 	.theme-toggle {
@@ -159,14 +227,14 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		block-size: 44px;
 		margin-inline-end: -10px;
 		border: 0;
-		border-radius: 6px;
+		border-radius: 4px;
 		background: none;
-		color: var(--color-secondary);
+		color: var(--color-muted);
 		cursor: pointer;
 	}
 
 	.theme-toggle:hover {
-		color: var(--color-heading);
+		color: var(--color-ink);
 	}
 
 	.theme-toggle svg {
@@ -174,7 +242,7 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		block-size: 22px;
 		fill: none;
 		stroke: currentColor;
-		stroke-width: 2;
+		stroke-width: 1.75;
 		stroke-linecap: round;
 		stroke-linejoin: round;
 	}
@@ -185,71 +253,67 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 		display: none;
 	}
 
-	.header-nav {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0 1.5rem;
-		margin-top: 0.5rem;
-		padding-bottom: 0.5rem;
-		border-bottom: 1px solid var(--color-divide);
-	}
-
-	.header-nav nav,
-	.social {
-		display: flex;
-		flex-wrap: wrap;
-		column-gap: 0.5rem;
-		margin-inline: -0.5rem;
-	}
-
-	.header-nav a {
-		display: inline-flex;
-		align-items: center;
-		min-block-size: 44px;
-		padding-inline: 0.5rem;
-		color: var(--color-secondary);
-		text-decoration: none;
-	}
-
-	.header-nav a:hover,
-	.header-nav a[aria-current='page'] {
-		color: var(--color-heading);
-	}
-
-	.header-nav a[aria-current='page'] {
-		text-decoration: underline;
-		text-decoration-color: var(--color-primary);
-		text-decoration-thickness: 2px;
-		text-underline-offset: 0.5em;
-	}
-
-	/* スマホではナビを1行に収め、外部サービスへのリンクはフッターだけに置く */
 	@media (max-width: 640px) {
-		.header-nav .social {
-			display: none;
+		.site-header {
+			grid-template-columns: 1fr auto;
+			margin-bottom: 1.75rem;
 		}
 
-		.header-nav nav {
-			column-gap: 0;
+		nav {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			justify-content: flex-start;
+			margin-inline: -0.45rem;
 		}
 
-		.header-nav nav a {
-			padding-inline: 0.4rem;
+		nav a {
+			padding-inline: 0.45rem;
 			font-size: 0.95rem;
+			letter-spacing: 0;
 		}
 	}
 
 	.site-footer {
+		position: relative;
+		margin-top: 5rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--color-rule);
+		color: var(--color-muted);
+		font-size: 0.95rem;
+	}
+
+	/* ページの終わりに金沢駅の鼓門が立つ */
+	.farewell {
+		display: grid;
+		place-items: center;
+		margin-bottom: 2rem;
+	}
+
+	.gate {
+		position: relative;
+		inline-size: 112px;
+		color: var(--color-rope);
+		transition:
+			opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1),
+			transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+	}
+
+	/* スクリプトが動き、まだ画面に入っていないときだけ隠す（動かない環境では最初から見える） */
+	.gate:global(.is-waiting) {
+		opacity: 0;
+		transform: translateY(16px);
+	}
+
+	/* 右下の「先頭へ戻る」ボタンが、ページの一番下のリンクに重ならないようにする */
+	.site-footer {
+		padding-bottom: 4.5rem;
+	}
+
+	.footer-bottom {
 		display: flex;
 		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 0.5rem;
-		margin-top: 4rem;
-		padding-top: 1rem;
-		border-top: 1px solid var(--color-divide);
-		color: var(--color-secondary);
+		gap: 0.5rem 1.5rem;
 	}
 
 	.footer-links {
@@ -259,6 +323,6 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 	}
 
 	.site-footer a {
-		color: var(--color-secondary);
+		color: var(--color-muted);
 	}
 </style>

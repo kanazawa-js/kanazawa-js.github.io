@@ -27,7 +27,7 @@ npm run build   # dist/ に出力
 |---|---|
 | コミュニティ概要・行動規範 | `src/content/pages/<slug>.md`（`/<slug>/` に公開） |
 | イベントレポート | `src/content/posts/<フォルダ>/index.md`（画像は同じフォルダに置き、`./img01.jpg` で参照） |
-| イベント情報 | `data/events.json`（通常は自動で更新される） |
+| イベント情報 | `data/events.json`（通常は自動で更新される）。参加費は connpass API にないため、該当イベントに `"fee": "無料"` のように手で書く（自動更新でも消えない） |
 | ヘッダーのリンク・Discord の招待リンク | `src/consts.ts` |
 
 イベントレポートの先頭には、次の項目を書きます。`slug` がそのまま URL（`/meetup-17/`）になります。
@@ -90,6 +90,11 @@ Actions の「Events」を手動実行するときは、モードを選べます
 
 Dependabot が毎週、更新の PR を作ります。patch / minor の更新はテストとビルドが通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
 
+## 素材
+
+- ロゴ、雪吊り・徽軫灯籠のイラスト（`public/banner.png`、`src/assets/brand/yukitsuri.svg`、`src/assets/brand/kotoji-toro.svg`）は Kanazawa.js 運営が作成したものです。
+- 鼓門のピクトグラム（`src/assets/brand/tsuzumimon.svg`）は [EXPERIENCE JAPAN PICTOGRAMS](https://experience-japan.info/)（株式会社日本デザインセンター）の素材です。[利用規約](https://experience-japan.info/terms/)により、形は変えずに色だけ変えて使っています。
+
 ## ライセンス
 
-MIT
+MIT（上記の素材を除く）

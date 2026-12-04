@@ -1,0 +1,44 @@
+---
+// 冬の兼六園：大小2本の雪吊り（ロゴと同じ並び）の手前に、徽軫灯籠が立つ。
+// 絵柄は運営が用意したベクター（src/assets/brand/）をそのまま使い、色だけテーマに合わせる。
+import kotojiToro from '../assets/brand/kotoji-toro.svg?raw';
+import yukitsuri from '../assets/brand/yukitsuri.svg?raw';
+
+const pathOf = (svg: string) => {
+	const d = /\sd="([^"]+)"/u.exec(svg)?.[1];
+	if (!d) throw new Error('SVG にパスがありません');
+	return d;
+};
+const yukitsuriPath = pathOf(yukitsuri);
+const toroPath = pathOf(kotojiToro);
+---
+
+<svg class="scene" viewBox="0 0 600 560" aria-hidden="true">
+	<g class="tree">
+		<path transform="translate(150 0) scale(3.2)" d={yukitsuriPath} fill-rule="evenodd"></path>
+		<path transform="translate(420 150) scale(1.9)" d={yukitsuriPath} fill-rule="evenodd"></path>
+	</g>
+	<path class="toro" transform="translate(250 228) scale(1)" d={toroPath} fill-rule="evenodd"></path>
+</svg>
+
+<style>
+	.scene {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+
+	.tree {
+		fill: var(--color-rope);
+		opacity: 0.55;
+	}
+
+	/* 雪の夜では縄が沈んで濁って見えるので、少し濃くする */
+	:global([data-theme='dark']) .tree {
+		opacity: 0.75;
+	}
+
+	.toro {
+		fill: var(--color-ink);
+	}
+</style>

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
 	daysUntil,
 	formatEventSchedule,
+	formatListDate,
 	formatPostDate,
 	mergeEvents,
 	splitEvents,
@@ -30,7 +31,11 @@ test('イベントの日時を日本時間で表示する', () => {
 });
 
 test('記事の日付はfrontmatterの日付を表示する（#128）', () => {
-	assert.equal(formatPostDate(new Date('2020-08-29')), '2020/08/29');
+	assert.equal(formatPostDate(new Date('2020-08-29')), '2020.08.29');
+});
+
+test('イベント一覧の日付は曜日つきで、日本時間の暦日で表示する', () => {
+	assert.equal(formatListDate('2024-08-31T23:30:00+09:00'), '2024.08.31（土）');
 });
 
 test('開催予定と過去に分け、中止になったイベントは出さない', () => {
@@ -46,6 +51,12 @@ test('開催予定と過去に分け、中止になったイベントは出さ�
 	);
 	assert.deepEqual(upcoming.map((e) => e.id), [2, 1]);
 	assert.deepEqual(past.map((e) => e.id), [4]);
+});
+
+test('参加費など API にない項目は、取得し直しても手で書いた値を残す', () => {
+	const merged = mergeEvents([event({ id: 1, fee: '無料', title: '古いタイトル' })], [event({ id: 1, title: '新しいタイトル' })]);
+	assert.equal(merged[0].fee, '無料');
+	assert.equal(merged[0].title, '新しいタイトル');
 });
 
 test('APIの取得結果で上書きし、参加者数など日々変わる値は保存しない', () => {
