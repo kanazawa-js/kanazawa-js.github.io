@@ -2,7 +2,7 @@ export const SITE_TITLE = 'Kanazawa.js';
 export const SITE_DESCRIPTION = '石川県金沢市のJavaScriptコミュニティ「Kanazawa.js」です';
 
 // Discordの招待リンク。空のときはサイト上にDiscordへの導線を出さない。
-export const DISCORD_INVITE_URL = '';
+export const DISCORD_INVITE_URL = 'https://discord.gg/u4DZGxuzcD';
 
 export const CONNPASS_URL = 'https://kanazawajs.connpass.com/';
 
