@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { fetchGroupEvents } from '../scripts/lib/connpass.mjs';
+import {
+	buildPrepIssue,
+	buildReminder,
+	dueReminder,
+	eventMarker,
+	renderTemplate,
+	uncheckedTasks,
+} from '../scripts/lib/messages.mjs';
+
+const event = {
+	id: 327999,
+	title: 'Kanazawa.js #39 ~ 2027 新年LT会 ~',
+	url: 'https://kanazawajs.connpass.com/event/327999/',
+	started_at: '2027-01-23T11:00:00+09:00',
+	ended_at: '2027-01-23T13:30:00+09:00',
+	place: 'DMM 金沢事業所',
+	limit: 20,
+};
+
+test('値が空の項目を含む行は削除し、期限の日付を埋める', () => {
+	const text = renderTemplate('{{title}}\n{{catch}}\n定員 {{limit}}\n期限 {{due:21}}', event);
+	assert.equal(text, 'Kanazawa.js #39 ~ 2027 新年LT会 ~\n定員 20人\n期限 1月2日(土)');
+});
+
+test('テンプレートの未知の項目はエラーにする', () => {
+	assert.throws(() => renderTemplate('{{unknown}}', event), /unknown/u);
+});
+
+test('準備IssueはIssueテンプレートから作り、二重作成防止の目印を入れる', async () => {
+	const template = await readFile(new URL('../.github/ISSUE_TEMPLATE/meetup-prep.md', import.meta.url), 'utf8');
+	const issue = buildPrepIssue(template, event);
+	assert.equal(issue.title, 'Kanazawa.js #39 ~ 2027 新年LT会 ~ 準備');
+	assert.ok(issue.body.startsWith(eventMarker(event.id)));
+	assert.ok(issue.body.includes('3週間前（1月2日(土)まで）'));
+	assert.equal(issue.body.includes('{{'), false);
+});
+
+test('未完了のチェック項目だけを見出しつきで取り出す', () => {
+	const tasks = uncheckedTasks('## 3週間前\n- [x] 済み\n- [ ] 告知する\n  - 補足\n## 当日\n- [ ] 受付');
+	assert.deepEqual(tasks, [
+		{ section: '3週間前', text: '告知する' },
+		{ section: '当日', text: '受付' },
+	]);
+});
+
+test('リマインドは決まった日に一度だけ出す', () => {
+	const twoDaysBefore = new Date('2027-01-21T00:00:00Z');
+	assert.equal(dueReminder(event, [], twoDaysBefore), 2);
+	assert.equal(dueReminder(event, [2], twoDaysBefore), null);
+	assert.equal(dueReminder(event, [], new Date('2027-01-20T00:00:00Z')), null);
+});
+
+test('2日前のリマインドには天候の確認を入れ、未完了の項目を並べる', () => {
+	const body = Array.from({ length: 12 }, (_, i) => `- [ ] 作業${i + 1}`).join('\n');
+	const message = buildReminder({
+		event,
+		days: 2,
+		issue: { html_url: 'https://github.com/kanazawa-js/kanazawa-js.github.io/issues/140', body },
+		accepted: 12,
+	});
+	assert.match(message, /あと2日/u);
+	assert.match(message, /申込 12／定員20人/u);
+	assert.match(message, /天候/u);
+	assert.match(message, /未完了 12件/u);
+	assert.match(message, /ほか2件/u);
+});
+
+test('connpassの取得は件数が尽きるまでページを進め、間隔を空ける', async () => {
+	/** @type {string[]} */
+	const requested = [];
+	let waits = 0;
+	const pages = [
+		{ results_returned: 100, results_available: 150, events: Array(100).fill({ id: 1 }) },
+		{ results_returned: 50, results_available: 150, events: Array(50).fill({ id: 2 }) },
+	];
+	const events = await fetchGroupEvents({
+		apiKey: 'test',
+		subdomain: 'kanazawajs',
+		fetchImpl: /** @type {any} */ (
+			async (/** @type {URL} */ url, /** @type {any} */ init) => {
+				requested.push(url.searchParams.get('start') ?? '');
+				assert.equal(init.headers['X-API-Key'], 'test');
+				return { ok: true, json: async () => pages.shift() };
+			}
+		),
+		wait: async () => {
+			waits++;
+		},
+	});
+	assert.equal(events.length, 150);
+	assert.deepEqual(requested, ['1', '101']);
+	assert.equal(waits, 1);
+});

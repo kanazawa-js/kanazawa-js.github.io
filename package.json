@@ -1,36 +1,25 @@
 {
+  "name": "kanazawa-js-community-page",
+  "description": "Kanazawa.jsのコミュニティページです。",
   "private": true,
-  "name": "community-page",
-  "description": "kanazawa.jsのコミュニティページです。",
-  "version": "0.1.5",
-  "engines": {
-    "node": "14.x"
-  },
+  "type": "module",
   "license": "MIT",
-  "starter-name": "gatsby-starter-minimal-blog",
+  "engines": {
+    "node": ">=22.23.4"
+  },
   "scripts": {
-    "build": "gatsby build",
-    "develop": "gatsby develop",
-    "develop:cypress": "cross-env CYPRESS_SUPPORT=y yarn develop",
-    "build:cypress": "cross-env CYPRESS_SUPPORT=y yarn build",
-    "start": "gatsby develop",
-    "serve": "gatsby serve",
-    "clean": "gatsby clean"
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "events:fetch": "node scripts/fetch-events.mjs",
+    "events:announce": "node scripts/announce.mjs",
+    "events:remind": "node scripts/remind.mjs"
   },
   "dependencies": {
-    "@lekoarts/gatsby-theme-minimal-blog": "^1.2.1",
-    "gatsby": "^2.25.0",
-    "gatsby-plugin-google-analytics": "^2.3.4",
-    "gatsby-plugin-manifest": "^2.6.1",
-    "gatsby-plugin-netlify": "^2.3.5",
-    "gatsby-plugin-offline": "^2.2.4",
-    "gatsby-plugin-sitemap": "^2.4.5",
-    "moment": "^2.26.0",
-    "react": "^16.14.0",
-    "react-dom": "^16.13.1"
-  },
-  "devDependencies": {
-    "cross-env": "^7.0.3",
-    "gatsby-plugin-webpack-bundle-analyser-v2": "^1.1.10"
+    "@astrojs/rss": "^4.0.20",
+    "@fontsource-variable/noto-sans-jp": "^5.3.1",
+    "astro": "^7.4.14",
+    "sharp": "^0.35.6"
   }
 }

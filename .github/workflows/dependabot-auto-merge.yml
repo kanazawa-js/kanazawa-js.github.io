@@ -1,0 +1,47 @@
+name: Dependabot auto-merge
+
+# Dependabot の patch / minor 更新は、テストとビルドが通れば自動でマージしてデプロイする。
+# major 更新は人が確認してからマージする。
+# master にブランチ保護を設定しなくても動くよう、CI の結果を待たずにこのワークフロー内で確認する
+# （ブランチ保護を設定すると、events.yml が data/ を master に push できなくなるため）。
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      update-type: ${{ steps.metadata.outputs.update-type }}
+    steps:
+      - id: metadata
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # 依存パッケージのインストール時に書き込み権限のトークンを読めないよう、このジョブは読み取り専用にする
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+
+  merge:
+    needs: verify
+    if: needs.verify.outputs.update-type != 'version-update:semver-major'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - run: gh pr merge --squash "$PR_URL"
+      # Actions のトークンでマージしても Deploy は起動しないため、ここで起動する
+      - run: gh workflow run deploy.yml --ref master

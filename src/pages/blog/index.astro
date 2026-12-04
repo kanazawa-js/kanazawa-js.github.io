@@ -1,0 +1,12 @@
+---
+import PostList from '../../components/PostList.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getSortedPosts } from '../../lib/content';
+
+const posts = await getSortedPosts();
+---
+
+<BaseLayout title="イベントレポート" description="Kanazawa.jsのイベントレポート一覧です">
+	<h1>イベントレポート</h1>
+	<PostList posts={posts} />
+</BaseLayout>
