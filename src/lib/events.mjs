@@ -122,8 +122,11 @@ export function formatDueDate(startedAt, daysBefore) {
 	return formatJstDate(Date.parse(startedAt) - daysBefore * DAY_MS, { withYear: false });
 }
 
-/** @param {string} iso */
-function formatJstTime(iso) {
+/**
+ * 日本時間の時刻を「11:00」の形で返す。
+ * @param {string} iso
+ */
+export function formatJstTime(iso) {
 	return new Intl.DateTimeFormat('ja-JP', {
 		timeZone: TIME_ZONE,
 		hour: '2-digit',

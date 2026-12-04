@@ -14,7 +14,7 @@ const { posts } = Astro.props;
 		posts.map((post) => (
 			<li>
 				<a href={`/${post.id}/`}>{post.data.title}</a>
-				<time class="muted" datetime={post.data.date.toISOString()}>
+				<time class="meta" datetime={post.data.date.toISOString()}>
 					{formatPostDate(post.data.date)}
 				</time>
 			</li>
@@ -28,18 +28,17 @@ const { posts } = Astro.props;
 		margin: 0;
 		padding: 0;
 		display: grid;
-		gap: 1.25rem;
+		gap: 1rem;
 	}
 
 	.post-list a {
 		display: block;
-		color: var(--color-text);
-		font-size: 1.15rem;
-		text-decoration: none;
+		width: fit-content;
+		font-size: 1.1rem;
 	}
 
-	.post-list a:hover {
-		color: var(--color-heading);
-		text-decoration: underline;
+	.meta {
+		color: var(--color-secondary);
+		font-size: 0.95rem;
 	}
 </style>

@@ -1,43 +1,65 @@
 ---
 import EventList from '../components/EventList.astro';
+import NextEvent from '../components/NextEvent.astro';
 import PostList from '../components/PostList.astro';
-import { CONNPASS_URL, DISCORD_INVITE_URL } from '../consts';
+import { CONNPASS_URL, SITE_DESCRIPTION } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getSortedPosts } from '../lib/content';
-import { splitEvents } from '../lib/events.mjs';
+import { formatEventSchedule, splitEvents } from '../lib/events.mjs';
 import data from '../../data/events.json';
 
+const HOME_POST_COUNT = 3;
 const { upcoming, past } = splitEvents(data.events);
-const posts = (await getSortedPosts()).slice(0, 3);
+const [next, ...laterEvents] = upcoming;
+const allPosts = await getSortedPosts();
+const posts = allPosts.slice(0, HOME_POST_COUNT);
+const description = next
+	? `${SITE_DESCRIPTION}。次回「${next.title}」は${formatEventSchedule(next)}に開催します。`
+	: SITE_DESCRIPTION;
 ---
 
-<BaseLayout>
+<BaseLayout description={description}>
 	<section class="hero">
 		<img src="/banner.png" alt="" width="200" height="200" />
 		<div>
 			<h1>Kanazawa.js</h1>
 			<p class="lead">石川県金沢市のJavaScriptコミュニティです🧑‍💻</p>
 			<p>Web FrontendからNode.jsまで、ゆるっと交流したい方は気軽にどうぞ🤝</p>
-			<p class="hero-links">
-				{DISCORD_INVITE_URL && <a href={DISCORD_INVITE_URL}>Discordに参加する</a>}
-				<a href={CONNPASS_URL}>connpassでイベントを見る</a>
-			</p>
 		</div>
 	</section>
 
-	<h2 class="section-title">開催予定のイベント</h2>
-	<EventList
-		events={upcoming}
-		emptyText="現在、開催予定のイベントはありません。connpassのグループをフォローすると、新しいイベントの通知が届きます。"
-	/>
+	<NextEvent event={next} />
+
+	{
+		laterEvents.length > 0 && (
+			<>
+				<h2 class="section-title">そのほかの開催予定</h2>
+				<EventList events={laterEvents} />
+			</>
+		)
+	}
+
+	{
+		past.length > 0 && (
+			<>
+				<h2 class="section-title">過去のイベント</h2>
+				<EventList events={past.slice(0, 5)} />
+				<p class="more">
+					<a href={CONNPASS_URL}>すべてのイベントをconnpassで見る</a>
+				</p>
+			</>
+		)
+	}
 
 	<h2 class="section-title">イベントレポート</h2>
 	<PostList posts={posts} />
-	<p><a href="/blog/">レポートの一覧へ</a></p>
-
-	<h2 class="section-title">過去のイベント</h2>
-	<EventList events={past.slice(0, 5)} emptyText="まだありません。" compact />
-	<p><a href={CONNPASS_URL}>すべてのイベントはconnpassで見られます</a></p>
+	{
+		allPosts.length > HOME_POST_COUNT && (
+			<p class="more">
+				<a href="/blog/">レポートの一覧へ</a>
+			</p>
+		)
+	}
 </BaseLayout>
 
 <style>
@@ -46,8 +68,8 @@ const posts = (await getSortedPosts()).slice(0, 3);
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: center;
-		gap: 2rem;
-		margin: 4rem 0 5rem;
+		gap: 1rem 2.5rem;
+		margin: 3rem 0 3.5rem;
 		text-align: center;
 	}
 
@@ -60,19 +82,54 @@ const posts = (await getSortedPosts()).slice(0, 3);
 	.hero h1 {
 		margin: 0 0 0.5rem;
 		font-size: clamp(2.5rem, 8vw, 4.5rem);
+		letter-spacing: -0.02em;
+	}
+
+	.hero p {
+		margin: 0.5rem 0 0;
 	}
 
 	.lead {
 		font-size: 1.35rem;
 		font-weight: 600;
 		color: var(--color-heading);
-		margin: 0;
 	}
 
-	.hero-links {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.75rem 1.5rem;
+	.more {
+		margin-top: 1rem;
+	}
+
+	/* スマホではロゴを見出しの横に小さく置き、説明文は全幅で読ませる */
+	@media (max-width: 640px) {
+		.hero {
+			display: grid;
+			grid-template-columns: 64px 1fr;
+			align-items: center;
+			gap: 0.25rem 1rem;
+			margin: 0.5rem 0 1.5rem;
+			text-align: start;
+		}
+
+		.hero > div {
+			display: contents;
+		}
+
+		.hero img {
+			width: 64px;
+			height: 64px;
+		}
+
+		.hero h1 {
+			margin: 0;
+			font-size: 2.25rem;
+		}
+
+		.hero p {
+			grid-column: 1 / -1;
+		}
+
+		.lead {
+			font-size: 1.1rem;
+		}
 	}
 </style>

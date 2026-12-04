@@ -1,7 +1,9 @@
 ---
 import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { CONNPASS_URL } from '../consts';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { formatPostDate } from '../lib/events.mjs';
+import { formatEventSchedule, formatPostDate, jstDateKey, splitEvents } from '../lib/events.mjs';
+import data from '../../data/events.json';
 
 type Props =
 	| { kind: 'post'; entry: CollectionEntry<'posts'> }
@@ -20,14 +22,26 @@ export async function getStaticPaths() {
 const { kind, entry } = Astro.props;
 const { Content } = await render(entry);
 const date = kind === 'post' ? entry.data.date : undefined;
+// 1年以上前の記事は、当時の情報であることを示す
+const archivedYear =
+	date && Date.now() - date.getTime() > 365 * 86_400_000 ? jstDateKey(date).slice(0, 4) : undefined;
+const [next] = splitEvents(data.events).upcoming;
 ---
 
 <BaseLayout
 	title={entry.data.title}
 	description={entry.data.description}
 	ogType={kind === 'post' ? 'article' : 'website'}
+	currentNav={kind === 'post' ? '/blog/' : undefined}
 >
 	<article class="prose">
+		{
+			kind === 'post' && (
+				<p class="back">
+					<a href="/blog/">← イベントレポート一覧</a>
+				</p>
+			)
+		}
 		<h1>{entry.data.title}</h1>
 		{
 			date && (
@@ -36,6 +50,65 @@ const date = kind === 'post' ? entry.data.date : undefined;
 				</p>
 			)
 		}
+		{
+			archivedYear && (
+				<p class="archived">
+					{archivedYear}年の記録です。開催形式や連絡手段は、現在と異なる場合があります。
+				</p>
+			)
+		}
 		<Content />
 	</article>
+
+	{
+		kind === 'post' && (
+			<aside class="after-post" aria-label="次回のイベント">
+				{next ? (
+					<>
+						<p>
+							次回は<strong>{next.title}</strong>（{formatEventSchedule(next)}
+							{next.place && `・${next.place}`}）です。
+						</p>
+						<a class="button" href={next.url}>
+							connpassで参加登録する
+						</a>
+					</>
+				) : (
+					<>
+						<p>次回のイベントは、connpassとDiscordでお知らせします。</p>
+						<a class="button" href={CONNPASS_URL}>
+							connpassでグループをフォローする
+						</a>
+					</>
+				)}
+			</aside>
+		)
+	}
 </BaseLayout>
+
+<style>
+	.back {
+		margin: 0 0 1rem;
+	}
+
+	.archived {
+		padding: 0.75rem 1rem;
+		border: 1px solid var(--color-border);
+		border-radius: 6px;
+		background: var(--color-surface);
+		font-size: 0.95rem;
+	}
+
+	.after-post {
+		max-width: 42rem;
+		margin-top: 3rem;
+		padding: 1.5rem;
+		border: 1px solid var(--color-border);
+		border-radius: 8px;
+		background: var(--color-surface);
+	}
+
+	.after-post p {
+		margin: 0 0 1rem;
+	}
+</style>

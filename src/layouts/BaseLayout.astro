@@ -6,14 +6,16 @@ interface Props {
 	title?: string;
 	description?: string;
 	ogType?: 'website' | 'article';
+	/** ナビゲーションで現在地として示す項目の href。省略時は URL から判断する */
+	currentNav?: string;
 }
 
-const { title, description = SITE_DESCRIPTION, ogType = 'website' } = Astro.props;
-const pageTitle = title ? `${title} | ${SITE_TITLE}` : `${SITE_TITLE} - ${SITE_DESCRIPTION}`;
+const { title, description = SITE_DESCRIPTION, ogType = 'website', currentNav } = Astro.props;
+const pageTitle = title ? `${title} | ${SITE_TITLE}` : `${SITE_TITLE}｜石川県金沢市のJavaScriptコミュニティ`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 const ogImage = new URL('/banner.png', Astro.site);
 const gaId = import.meta.env.PUBLIC_GA4_ID;
-const currentPath = Astro.url.pathname;
+const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.startsWith(item.href))?.href;
 ---
 
 <!doctype html>
@@ -37,8 +39,12 @@ const currentPath = Astro.url.pathname;
 		<meta name="twitter:card" content="summary" />
 		<meta name="twitter:site" content="@knzw_js" />
 		<script is:inline>
-			// 旧サイトと同じくダークを既定にし、選んだ表示を保存する
-			document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
+			// 旧サイトと同じくダークを既定にし、選んだ表示を保存する。保存できないブラウザでもダークで表示する
+			try {
+				document.documentElement.dataset.theme = localStorage.getItem('theme') ?? 'dark';
+			} catch {
+				document.documentElement.dataset.theme = 'dark';
+			}
 		</script>
 		{
 			gaId && (
@@ -62,18 +68,23 @@ const currentPath = Astro.url.pathname;
 			<header class="site-header">
 				<div class="header-top">
 					<a class="site-title" href="/" aria-label={`${SITE_TITLE} トップへ`}>{SITE_TITLE}</a>
-					<button class="theme-toggle" type="button" aria-label="ライト／ダーク表示を切り替える">
-						<span aria-hidden="true">◐</span>
+					<button class="theme-toggle" type="button" aria-label="ライト表示に切り替える">
+						<svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+							<circle cx="12" cy="12" r="4"></circle>
+							<path
+								d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"
+							></path>
+						</svg>
+						<svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+							<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path>
+						</svg>
 					</button>
 				</div>
 				<div class="header-nav">
 					<nav aria-label="サイト内">
 						{
 							NAVIGATION.map((item) => (
-								<a
-									href={item.href}
-									aria-current={currentPath.startsWith(item.href) ? 'page' : undefined}
-								>
+								<a href={item.href} aria-current={current === item.href ? 'page' : undefined}>
 									{item.title}
 								</a>
 							))
@@ -89,24 +100,43 @@ const currentPath = Astro.url.pathname;
 			</main>
 			<footer class="site-footer">
 				<div>&copy; {new Date().getFullYear()} {SITE_TITLE}</div>
-				<div>
+				<div class="footer-links">
+					{SOCIAL_LINKS.map((link) => <a href={link.href}>{link.name}</a>)}
+					<a href="/rss.xml">RSS</a>
 					<a href="https://github.com/kanazawa-js/kanazawa-js.github.io">このサイトのソースコード</a>
 				</div>
 			</footer>
 		</div>
 		<script is:inline>
-			document.querySelector('.theme-toggle')?.addEventListener('click', () => {
-				const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-				document.documentElement.dataset.theme = next;
-				localStorage.setItem('theme', next);
-			});
+			(() => {
+				const button = document.querySelector('.theme-toggle');
+				if (!button) return;
+				const label = () =>
+					button.setAttribute(
+						'aria-label',
+						document.documentElement.dataset.theme === 'dark'
+							? 'ライト表示に切り替える'
+							: 'ダーク表示に切り替える',
+					);
+				label();
+				button.addEventListener('click', () => {
+					const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+					document.documentElement.dataset.theme = next;
+					label();
+					try {
+						localStorage.setItem('theme', next);
+					} catch {
+						// 保存できなくても、このページでは切り替える
+					}
+				});
+			})();
 		</script>
 	</body>
 </html>
 
 <style>
 	.site-header {
-		margin-bottom: 3rem;
+		margin-bottom: 2.5rem;
 	}
 
 	.header-top {
@@ -123,10 +153,15 @@ const currentPath = Astro.url.pathname;
 	}
 
 	.theme-toggle {
+		display: inline-grid;
+		place-items: center;
+		inline-size: 44px;
+		block-size: 44px;
+		margin-inline-end: -10px;
 		border: 0;
+		border-radius: 6px;
 		background: none;
 		color: var(--color-secondary);
-		font-size: 1.5rem;
 		cursor: pointer;
 	}
 
@@ -134,14 +169,30 @@ const currentPath = Astro.url.pathname;
 		color: var(--color-heading);
 	}
 
+	.theme-toggle svg {
+		inline-size: 22px;
+		block-size: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	/* 押すと切り替わる先の表示をアイコンで示す */
+	:global([data-theme='dark']) .icon-moon,
+	:global([data-theme='light']) .icon-sun {
+		display: none;
+	}
+
 	.header-nav {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem 1.5rem;
-		margin-top: 1rem;
-		padding-bottom: 1rem;
+		gap: 0 1.5rem;
+		margin-top: 0.5rem;
+		padding-bottom: 0.5rem;
 		border-bottom: 1px solid var(--color-divide);
 	}
 
@@ -149,10 +200,15 @@ const currentPath = Astro.url.pathname;
 	.social {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 1rem;
+		column-gap: 0.5rem;
+		margin-inline: -0.5rem;
 	}
 
 	.header-nav a {
+		display: inline-flex;
+		align-items: center;
+		min-block-size: 44px;
+		padding-inline: 0.5rem;
 		color: var(--color-secondary);
 		text-decoration: none;
 	}
@@ -160,6 +216,29 @@ const currentPath = Astro.url.pathname;
 	.header-nav a:hover,
 	.header-nav a[aria-current='page'] {
 		color: var(--color-heading);
+	}
+
+	.header-nav a[aria-current='page'] {
+		text-decoration: underline;
+		text-decoration-color: var(--color-primary);
+		text-decoration-thickness: 2px;
+		text-underline-offset: 0.5em;
+	}
+
+	/* スマホではナビを1行に収め、外部サービスへのリンクはフッターだけに置く */
+	@media (max-width: 640px) {
+		.header-nav .social {
+			display: none;
+		}
+
+		.header-nav nav {
+			column-gap: 0;
+		}
+
+		.header-nav nav a {
+			padding-inline: 0.4rem;
+			font-size: 0.95rem;
+		}
 	}
 
 	.site-footer {
@@ -171,6 +250,12 @@ const currentPath = Astro.url.pathname;
 		padding-top: 1rem;
 		border-top: 1px solid var(--color-divide);
 		color: var(--color-secondary);
+	}
+
+	.footer-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1.25rem;
 	}
 
 	.site-footer a {
