@@ -31,6 +31,8 @@ jobs:
         env:
           # リポジトリの Variables に GA4 の測定ID（G-XXXX）を登録すると計測タグが入る
           PUBLIC_GA4_ID: ${{ vars.GA4_MEASUREMENT_ID }}
+      # 出力が変わらないコミットでも gh-pages に記録を残し、events.yml がデプロイ済みの master を確かめられるようにする
+      - run: echo "$GITHUB_SHA" > dist/.deployed-commit
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: site
@@ -57,5 +59,6 @@ jobs:
           branch: gh-pages
           folder: site-dist
           clean-exclude: pr-preview/
-          # events.yml がデプロイ済みの master のコミットを確かめるときに使う
+          # 強制 push すると、同時に置かれた PR のプレビューのコミットを消してしまうため、rebase して push する
+          force: false
           commit-message: Deploy master@${{ github.sha }}

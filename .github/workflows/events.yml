@@ -98,10 +98,11 @@ jobs:
           if [ "$PUSHED" = "true" ]; then
             gh workflow run deploy.yml --ref master
           elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            # deploy.yml は gh-pages のコミットメッセージに、デプロイした master のコミットを残す
-            # （PR のプレビューも gh-pages にコミットするため、最新のコミットではなくメッセージで探す）
-            deployed=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=gh-pages&per_page=50" \
-              -q '[.[].commit.message | select(startswith("Deploy master@"))][0] // "" | sub("^Deploy master@"; "")')
+            # deploy.yml は、デプロイした master のコミットを gh-pages の .deployed-commit に書く
+            # まだ一度もデプロイしていなければファイルがないので、空として扱う
+            deployed=$(gh api "repos/$GITHUB_REPOSITORY/contents/.deployed-commit?ref=gh-pages" \
+              -H 'Accept: application/vnd.github.raw' 2>/dev/null) || deployed=''
+            deployed=$(printf '%s' "$deployed" | tr -d '[:space:]')
             if [ "$deployed" != "$(git rev-parse HEAD)" ]; then
               gh workflow run deploy.yml --ref master
             fi
