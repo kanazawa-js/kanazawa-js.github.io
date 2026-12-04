@@ -4,7 +4,7 @@ import { isUpcoming } from '../src/lib/events.mjs';
 import { postToDiscord } from './lib/discord.mjs';
 import { createGitHubClient } from './lib/github.mjs';
 import { buildReminder, dueReminder } from './lib/messages.mjs';
-import { getMode, readEvents, readState, STATE_FILE, writeJson } from './lib/state.mjs';
+import { getMode, readEvents, readState, sampleEvent, STATE_FILE, writeJson } from './lib/state.mjs';
 
 const mode = getMode();
 const now = new Date();
@@ -29,6 +29,8 @@ const state = await readState();
 const upcoming = (await readEvents())
 	.filter((event) => isUpcoming(event, now))
 	.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
+// テストで開催予定のイベントがないときは、見本のイベントで試す
+if (mode === 'test' && upcoming.length === 0) upcoming.push(sampleEvent(now));
 
 let posted = 0;
 for (const [index, event] of upcoming.entries()) {

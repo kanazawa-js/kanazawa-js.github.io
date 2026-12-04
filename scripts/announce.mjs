@@ -4,7 +4,7 @@ import { isUpcoming } from '../src/lib/events.mjs';
 import { postToDiscord } from './lib/discord.mjs';
 import { createGitHubClient } from './lib/github.mjs';
 import { buildPrepIssue, eventMarker, PREP_LABEL, renderTemplate } from './lib/messages.mjs';
-import { getMode, readEvents, readState, STATE_FILE, writeJson } from './lib/state.mjs';
+import { getMode, readEvents, readState, sampleEvent, STATE_FILE, writeJson } from './lib/state.mjs';
 
 const mode = getMode();
 const now = new Date();
@@ -21,8 +21,8 @@ const state = await readState();
 const upcoming = (await readEvents())
 	.filter((event) => isUpcoming(event, now))
 	.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
-// テストでは告知済みかどうかに関係なく、直近のイベント1件で試す
-const targets = mode === 'test' ? upcoming.slice(0, 1) : upcoming;
+// テストでは告知済みかどうかに関係なく、直近のイベント1件（なければ見本のイベント）で試す
+const targets = mode === 'test' ? [upcoming[0] ?? sampleEvent(now)] : upcoming;
 
 if (targets.length === 0) console.log('開催予定のイベントはありません。');
 

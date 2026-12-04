@@ -49,3 +49,23 @@ export function getMode() {
 	}
 	return mode;
 }
+
+/**
+ * テストモードで、開催予定のイベントがないときに使う見本のイベント（3週間後の11時）。
+ * @param {Date} now
+ * @returns {import('../../src/lib/events.mjs').KzjsEvent}
+ */
+export function sampleEvent(now) {
+	const day = new Date(now.getTime() + 21 * 86_400_000);
+	const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(day);
+	return {
+		id: 0,
+		title: '【テスト】Kanazawa.js 自動投稿の確認',
+		catch: 'これは自動投稿のテストです。実際のイベントではありません。',
+		url: 'https://kanazawajs.connpass.com/',
+		started_at: `${date}T11:00:00+09:00`,
+		ended_at: `${date}T13:30:00+09:00`,
+		place: 'テスト会場',
+		limit: 20,
+	};
+}
