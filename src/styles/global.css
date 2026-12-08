@@ -51,12 +51,10 @@ body {
 }
 
 body {
+	position: relative;
+	/* 金箔（body::before）を、内容の短いページでも画面の下端まで敷く */
+	min-height: 100dvh;
 	margin: 0;
-	/* 和紙に金箔を散らしたように、大きさの違う2枚のタイルを重ねて繰り返しを目立たなくする */
-	background-image: url('../assets/kinpaku/kinpaku-a.svg'), url('../assets/kinpaku/kinpaku-b.svg');
-	background-position:
-		0 0,
-		217px 131px;
 	font-family: var(--font-body);
 	font-size: 1.0625rem;
 	line-height: 1.85;
@@ -66,15 +64,53 @@ body {
 	-webkit-font-smoothing: antialiased;
 }
 
+/*
+ * 和紙に金箔を散らしたように、大きさの違う2枚のタイルを重ねて繰り返しを目立たなくする。
+ * 文字の列の下では金箔を薄くし、重なっても文字のコントラストが 4.5:1 を下回らないようにする
+ * （金箔の上でいちばん低くなる組み合わせで、不透明度 0.2 のとき約 4.7:1）。
+ */
+body::before {
+	--column-start: calc((100% - min(100%, var(--container-width))) / 2 + var(--container-gutter));
+	--column-end: calc(100% - var(--column-start));
+	--under-text: rgb(0 0 0 / 0.2);
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-image: url('../assets/kinpaku/kinpaku-a.svg'), url('../assets/kinpaku/kinpaku-b.svg');
+	background-position:
+		0 0,
+		217px 131px;
+	mask-image: linear-gradient(
+		to right,
+		#000 calc(var(--column-start) - 1.5rem),
+		var(--under-text) var(--column-start),
+		var(--under-text) var(--column-end),
+		#000 calc(var(--column-end) + 1.5rem)
+	);
+}
+
+:root {
+	--container-width: 960px;
+	--container-gutter: 1.5rem;
+}
+
+@media (min-width: 640px) {
+	:root {
+		--container-gutter: 2.5rem;
+	}
+}
+
 .container {
-	max-width: 960px;
+	max-width: var(--container-width);
 	margin: 0 auto;
-	padding: 1.25rem 1.5rem 2rem;
+	padding: 1.25rem var(--container-gutter) 2rem;
 }
 
 @media (min-width: 640px) {
 	.container {
-		padding: 1.5rem 2.5rem 3rem;
+		padding-block: 1.5rem 3rem;
 	}
 }
 
