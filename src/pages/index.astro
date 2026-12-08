@@ -31,7 +31,7 @@ const channels = [
 
 <BaseLayout description={description} hideSiteTitle>
 	<section class="hero">
-		<div class="hero-art">
+		<div class="hero-art kinpaku-cloud">
 			<HeroScene />
 		</div>
 		<div class="hero-text">
@@ -125,6 +125,8 @@ const channels = [
 		inset-inline-end: -1rem;
 		inline-size: min(40%, 400px);
 		pointer-events: none;
+		/* 金箔は、文字のない右の余白側へ広げる */
+		--kinpaku-cloud-inset: 0 -5rem 0 0;
 	}
 
 	.hero-text {
@@ -226,6 +228,13 @@ const channels = [
 		font-size: 0.95rem;
 	}
 
+	/* 絵が説明文の右端より左へ出る幅では、金箔を絵の右側だけにして文字に重ねない */
+	@media (min-width: 641px) and (max-width: 900px) {
+		.hero-art {
+			--kinpaku-cloud-inset: 0 -5rem 0 45%;
+		}
+	}
+
 	@media (max-width: 640px) {
 		/* スマホでは余白を詰め、次回のイベントを最初の画面に入れる */
 		.hero {
@@ -242,11 +251,13 @@ const channels = [
 			margin-top: 0.75rem;
 		}
 
-		/* スマホでは絵を見出しの上に小さく置き、文字と重ねない */
+		/* スマホでは絵を見出しの上に小さく置き、文字と重ねない（金箔の基準にするため relative） */
 		.hero-art {
-			position: static;
+			position: relative;
 			inline-size: 150px;
 			margin: 0 -0.5rem 0.75rem auto;
+			/* 絵の左は空いているので、金箔をそちらへ広げる */
+			--kinpaku-cloud-inset: 0 0 0 -10rem;
 		}
 
 		.block {

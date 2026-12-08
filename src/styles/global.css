@@ -91,6 +91,26 @@ body::before {
 	);
 }
 
+/*
+ * 文字のない絵のまわりにだけ、金箔を濃く寄せる。料紙で、文字を書く中ほどを空けて
+ * 天地に箔を散らすのと同じ考え方。範囲の中心が濃く、外へ向かって薄くなる。
+ * 使う側で position（static 以外）を指定し、範囲が文字に重ならないようにする。
+ */
+.kinpaku-cloud {
+	isolation: isolate;
+}
+
+.kinpaku-cloud::before {
+	content: '';
+	position: absolute;
+	/* 使う側で、文字のない方向にだけ広げられる */
+	inset: var(--kinpaku-cloud-inset, 0);
+	z-index: -1;
+	pointer-events: none;
+	background: url('../assets/kinpaku/kinpaku-cloud.svg') center / max(100%, 320px) auto repeat;
+	mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+
 :root {
 	--container-width: 960px;
 	--container-gutter: 1.5rem;

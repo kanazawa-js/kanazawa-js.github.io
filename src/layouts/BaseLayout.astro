@@ -107,7 +107,7 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 				<slot />
 			</main>
 			<footer class="site-footer">
-				<div class="farewell">
+				<div class="farewell kinpaku-cloud">
 					<div class="gate">
 						<Tsuzumimon />
 					</div>
@@ -286,9 +286,12 @@ const current = currentNav ?? NAVIGATION.find((item) => Astro.url.pathname.start
 
 	/* ページの終わりに金沢駅の鼓門が立つ */
 	.farewell {
+		position: relative;
 		display: grid;
 		place-items: center;
-		margin-bottom: 2rem;
+		inline-size: min(100%, 26rem);
+		margin: 0 auto 0.5rem;
+		padding-block: 1.5rem;
 	}
 
 	.gate {
