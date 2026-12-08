@@ -52,6 +52,8 @@ body {
 
 body {
 	position: relative;
+	/* 金箔（body::before）を、内容の短いページでも画面の下端まで敷く */
+	min-height: 100dvh;
 	margin: 0;
 	font-family: var(--font-body);
 	font-size: 1.0625rem;
