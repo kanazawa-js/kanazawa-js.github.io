@@ -107,3 +107,11 @@ jobs:
               gh workflow run deploy.yml --ref master
             fi
           fi
+
+      # 定期実行が失敗しても Actions の画面を見ないと気づけないため、#通知 に知らせる
+      - name: 失敗を #通知 に知らせる
+        if: ${{ failure() && env.AUTOMATION_MODE == 'normal' }}
+        run: node scripts/notify-failure.mjs
+        env:
+          DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -2,8 +2,8 @@
 // CONNPASS_API_KEY が未設定なら何もしない（data/events.json を手で編集する運用のまま動く）。
 import { writeFile } from 'node:fs/promises';
 import { mergeEvents } from '../src/lib/events.mjs';
-import { fetchGroupEvents } from './lib/connpass.mjs';
-import { EVENTS_FILE, readEvents, writeJson } from './lib/state.mjs';
+import { ConnpassApiError, fetchGroupEvents } from './lib/connpass.mjs';
+import { EVENTS_FILE, getMode, readEvents, writeJson } from './lib/state.mjs';
 
 const apiKey = process.env.CONNPASS_API_KEY;
 if (!apiKey) {
@@ -11,7 +11,18 @@ if (!apiKey) {
 	process.exit(0);
 }
 
-const fetched = await fetchGroupEvents({ apiKey, subdomain: 'kanazawajs' });
+/** @type {Record<string, any>[]} */
+let fetched;
+try {
+	fetched = await fetchGroupEvents({ apiKey, subdomain: 'kanazawajs' });
+} catch (error) {
+	// PR での確認（dry-run）が毎朝の取得と重なって回数制限に当たっても、PR は失敗にしない
+	if (error instanceof ConnpassApiError && error.status === 429 && getMode() === 'dry-run') {
+		console.warn(`::warning::${error.message}`);
+		process.exit(0);
+	}
+	throw error;
+}
 console.log(`connpass から ${fetched.length} 件のイベントを取得しました。`);
 
 // 参加者数など data/events.json に保存しない値を、同じ実行内のリマインドで使うために残す

@@ -84,7 +84,13 @@ date: 2022-01-29
 5. `data/` の変更をコミットし、サイトを再デプロイする
 
 告知・Issue 作成・リマインドの済み記録は `data/automation-state.json` に残り、同じ内容を二度投稿しません。
-connpass API キーがない間は、`data/events.json` を手で編集して `master` に push すれば、2 以降が同じように動きます。
+connpass でイベントを公開すると、翌朝9時にサイトへの掲載から準備 Issue の作成までが進みます。すぐに反映したいときは、Actions の「Events」を `normal` で手動実行してください。
+
+connpass API はフリープランを使っています。12秒に1回、1日100回までで、拒否されたリクエストも回数に数えられます。そのため、取得は1日1回（1〜2リクエスト）にとどめ、エラーになっても再試行しません。いずれかの手順が失敗した日は、#通知 にログの URL が投稿されます。API キーが無効（401）のときは、キーを再発行して Secret を更新してください。
+
+API が使えないときは、`data/events.json` を手で編集して `master` に push すれば、2 以降が同じように動きます。
+
+自動化の処理（`scripts/` や `data/` など）を変える PR では、`.github/workflows/events-check.yml` が connpass から実際に取得し、告知・リマインドの内容をログに表示します。投稿や Issue の作成はしません。
 
 Actions の「Events」を手動実行するときは、モードを選べます。
 

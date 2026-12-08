@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
-import { fetchGroupEvents } from '../scripts/lib/connpass.mjs';
+import { ConnpassApiError, fetchGroupEvents } from '../scripts/lib/connpass.mjs';
 import {
 	buildPrepIssue,
 	buildReminder,
@@ -94,4 +94,28 @@ test('connpassの取得は件数が尽きるまでページを進め、間隔を
 	assert.equal(events.length, 150);
 	assert.deepEqual(requested, ['1', '101']);
 	assert.equal(waits, 1);
+});
+
+test('connpassのエラーは再試行せず、キーの失効と回数超過を見分けて知らせる', async () => {
+	for (const [status, pattern] of [
+		[401, /CONNPASS_API_KEY を更新/u],
+		[429, /再試行はせず/u],
+	]) {
+		let calls = 0;
+		await assert.rejects(
+			fetchGroupEvents({
+				apiKey: 'test',
+				subdomain: 'kanazawajs',
+				fetchImpl: /** @type {any} */ (
+					async () => {
+						calls++;
+						return { ok: false, status, text: async () => '' };
+					}
+				),
+				wait: async () => {},
+			}),
+			(/** @type {any} */ error) => error instanceof ConnpassApiError && error.status === status && pattern.test(error.message),
+		);
+		assert.equal(calls, 1);
+	}
 });

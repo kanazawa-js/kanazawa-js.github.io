@@ -1,7 +1,26 @@
 const API_URL = 'https://connpass.com/api/v2/events/';
-// フリープランの制限（12秒に1リクエスト）を守る
+// フリープランの制限（12秒に1リクエスト、1日100リクエスト）を守る
 const REQUEST_INTERVAL_MS = 12_500;
 const PAGE_SIZE = 100;
+
+/**
+ * connpass API のエラー。status で原因を見分けられる。
+ * connpass の案内に従い、エラーになっても再試行はしない（拒否されたリクエストも1日の回数に数えられるため）。
+ */
+export class ConnpassApiError extends Error {
+	/** @param {number} status @param {string} detail */
+	constructor(status, detail) {
+		const hint =
+			status === 401
+				? 'API キーが無効です。connpass でキーの状態を確かめ、再発行したら Secret の CONNPASS_API_KEY を更新してください。'
+				: status === 429
+					? 'connpass API の利用回数の上限に達しました（12秒に1回、1日100回）。再試行はせず、次の実行で取得します。'
+					: 'connpass API がエラーを返しました。';
+		super(`${hint}（HTTP ${status}）${detail ? ` ${detail}` : ''}`);
+		this.name = 'ConnpassApiError';
+		this.status = status;
+	}
+}
 
 /**
  * connpass API v2 から、指定グループのイベントを全件取得する。
@@ -27,7 +46,7 @@ export async function fetchGroupEvents({
 			headers: { 'X-API-Key': apiKey, 'User-Agent': 'kanazawa-js.github.io' },
 		});
 		if (!response.ok) {
-			throw new Error(`connpass API がエラーを返しました: ${response.status} ${await response.text()}`);
+			throw new ConnpassApiError(response.status, (await response.text()).slice(0, 200));
 		}
 		const body = await response.json();
 		events.push(...body.events);
