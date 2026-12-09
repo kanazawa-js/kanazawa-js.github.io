@@ -118,7 +118,7 @@ Dependabot が毎週、更新の PR を作ります。公開されてから7日�
 
 ## 行動規範の報告フォーム
 
-行動規範ページの「報告」から、Google フォームで運営に知らせてもらいます。フォーム（https://forms.gle/178sKVdrtFbijQ7o7）は運営の Google アカウントで管理しています。
+行動規範ページの「報告」から、Google フォームで運営に知らせてもらいます。フォーム（https://forms.gle/178sKVdrtFbijQ7o7）は運営の Google アカウントで管理し、共同編集者に Google グループ `kzjs@googlegroups.com` を加えています。グループに入っている運営メンバーは、自分の Google アカウントで回答を見られます。
 
 回答が届くと、次の2つで運営に知らせます。
 
