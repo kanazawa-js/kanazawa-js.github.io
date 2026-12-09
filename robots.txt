@@ -1,1 +1,4 @@
 User-agent: *
+Allow: /
+
+Sitemap: https://kanazawa-js.github.io/sitemap.xml
