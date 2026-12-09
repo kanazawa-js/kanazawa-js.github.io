@@ -1,0 +1,281 @@
+@import '@fontsource-variable/noto-sans-jp';
+
+/*
+ * 冬の金沢：雪の生成り色の地に墨色の文字。
+ * 線とアクセントには雪吊りの縄の色（ロゴの線の色）を使う。
+ */
+:root {
+	--color-ground: #f6f3ea;
+	--color-ink: #23262b;
+	--color-muted: #5e6269;
+	--color-rope: #7c6713;
+	--color-link: #6b5810;
+	--color-rule: #d9d3c3;
+	--color-button: #23262b;
+	--color-on-button: #f6f3ea;
+	--color-button-hover: #6b5810;
+	--color-logo-yellow: #ffe952;
+	--color-selection: rgb(255 233 82 / 0.6);
+	--font-body:
+		'Noto Sans JP Variable', 'Hiragino Sans', 'Noto Sans JP', -apple-system, BlinkMacSystemFont,
+		'Segoe UI', sans-serif;
+	--measure: 42rem;
+	color-scheme: light;
+}
+
+/* 雪の夜 */
+:root[data-theme='dark'] {
+	--color-ground: #151a22;
+	--color-ink: #ebe8e0;
+	--color-muted: #a2a8b2;
+	--color-rope: #b89e3a;
+	--color-link: #e3cd63;
+	--color-rule: #2c333f;
+	--color-button: #ebe8e0;
+	--color-on-button: #151a22;
+	--color-button-hover: #e3cd63;
+	--color-selection: rgb(227 205 99 / 0.35);
+	color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	/* ヒーローの絵を画面の外へはみ出させても、横スクロールを出さない */
+	overflow-x: clip;
+}
+
+body {
+	position: relative;
+	/* 金箔（body::before）を、内容の短いページでも画面の下端まで敷く */
+	min-height: 100dvh;
+	margin: 0;
+	font-family: var(--font-body);
+	font-size: 1.0625rem;
+	line-height: 1.85;
+	letter-spacing: 0.03em;
+	color: var(--color-ink);
+	background-color: var(--color-ground);
+	-webkit-font-smoothing: antialiased;
+}
+
+/*
+ * 和紙に金箔を散らしたように、大きさの違う2枚のタイルを重ねて繰り返しを目立たなくする。
+ * 文字の列の下では金箔を薄くし、重なっても文字のコントラストが 4.5:1 を下回らないようにする
+ * （金箔の上でいちばん低くなる組み合わせで、不透明度 0.2 のとき約 4.7:1）。
+ */
+body::before {
+	--column-start: calc((100% - min(100%, var(--container-width))) / 2 + var(--container-gutter));
+	--column-end: calc(100% - var(--column-start));
+	--under-text: rgb(0 0 0 / 0.2);
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	background-image: url('../assets/kinpaku/kinpaku-a.svg'), url('../assets/kinpaku/kinpaku-b.svg');
+	background-position:
+		0 0,
+		217px 131px;
+	mask-image: linear-gradient(
+		to right,
+		#000 calc(var(--column-start) - 1.5rem),
+		var(--under-text) var(--column-start),
+		var(--under-text) var(--column-end),
+		#000 calc(var(--column-end) + 1.5rem)
+	);
+}
+
+/*
+ * 文字のない絵のまわりにだけ、金箔を濃く寄せる。料紙で、文字を書く中ほどを空けて
+ * 天地に箔を散らすのと同じ考え方。範囲の中心が濃く、外へ向かって薄くなる。
+ * 使う側で position（static 以外）を指定し、範囲が文字に重ならないようにする。
+ */
+.kinpaku-cloud {
+	isolation: isolate;
+}
+
+.kinpaku-cloud::before {
+	content: '';
+	position: absolute;
+	/* 使う側で、文字のない方向にだけ広げられる */
+	inset: var(--kinpaku-cloud-inset, 0);
+	z-index: -1;
+	pointer-events: none;
+	background: url('../assets/kinpaku/kinpaku-cloud.svg') center / max(100%, 320px) auto repeat;
+	mask-image: radial-gradient(closest-side, #000 50%, transparent);
+}
+
+:root {
+	--container-width: 960px;
+	--container-gutter: 1.5rem;
+}
+
+@media (min-width: 640px) {
+	:root {
+		--container-gutter: 2.5rem;
+	}
+}
+
+.container {
+	max-width: var(--container-width);
+	margin: 0 auto;
+	padding: 1.25rem var(--container-gutter) 2rem;
+}
+
+@media (min-width: 640px) {
+	.container {
+		padding-block: 1.5rem 3rem;
+	}
+}
+
+h1,
+h2,
+h3 {
+	color: var(--color-ink);
+	font-weight: 700;
+	line-height: 1.4;
+	letter-spacing: 0.04em;
+}
+
+h1,
+h2,
+h3,
+.lead {
+	text-wrap: balance;
+	/* 日本語を文節の途中で改行しない（対応ブラウザのみ） */
+	word-break: auto-phrase;
+}
+
+p,
+li,
+dd {
+	text-wrap: pretty;
+}
+
+body {
+	/* 小さい仮名や長音で行を始めない */
+	line-break: strict;
+}
+
+a {
+	color: var(--color-link);
+	text-decoration-color: var(--color-rope);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.3em;
+}
+
+a:hover {
+	text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+	outline: 2px solid var(--color-rope);
+	outline-offset: 3px;
+	border-radius: 2px;
+}
+
+::selection {
+	background: var(--color-selection);
+	color: inherit;
+}
+
+img {
+	max-width: 100%;
+	height: auto;
+}
+
+.skip-link {
+	position: absolute;
+	left: -9999px;
+}
+
+.skip-link:focus {
+	left: 1rem;
+	top: 1rem;
+	padding: 0.5rem 1rem;
+	background: var(--color-ground);
+	z-index: 10;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 48px;
+	padding: 0.5rem 1.5rem;
+	border-radius: 4px;
+	background: var(--color-button);
+	color: var(--color-on-button);
+	font-weight: 700;
+	text-decoration: none;
+	transition: background-color 0.2s ease-out;
+}
+
+.button:hover {
+	background: var(--color-button-hover);
+	color: var(--color-on-button);
+}
+
+:root[data-theme='dark'] .button:hover {
+	color: #151a22;
+}
+
+.section-title {
+	font-size: 1.25rem;
+	margin: 3.5rem 0 1.25rem;
+	padding-bottom: 0.5rem;
+	border-bottom: 1px solid var(--color-rule);
+}
+
+.muted {
+	color: var(--color-muted);
+}
+
+.prose {
+	max-width: var(--measure);
+}
+
+.prose h1 {
+	font-size: clamp(1.6rem, 4vw, 2.1rem);
+	margin: 0.5rem 0 0.75rem;
+}
+
+.prose h2 {
+	font-size: 1.4rem;
+	margin: 2.75rem 0 0.75rem;
+}
+
+.prose h3 {
+	font-size: 1.15rem;
+	margin: 2rem 0 0.5rem;
+}
+
+.prose blockquote {
+	margin: 1.5rem 0;
+	padding: 0.25rem 1.25rem;
+	border-inline-start: 2px solid var(--color-rope);
+}
+
+.prose code {
+	padding: 0.1em 0.35em;
+	border-radius: 3px;
+	background: var(--color-rule);
+	font-size: 0.9em;
+}
+
+/* 画像と同じ段落に書かれた説明文を、本文と見分けられるようにする */
+.prose p:has(> img) {
+	font-size: 0.9rem;
+	color: var(--color-muted);
+}
+
+.prose img {
+	display: block;
+	margin-bottom: 0.5rem;
+	border-radius: 2px;
+}

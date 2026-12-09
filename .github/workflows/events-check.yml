@@ -1,0 +1,51 @@
+name: Events check
+
+# 自動化の処理を変える PR で、connpass API から実際に取得し、告知・リマインドの内容をログに表示する。
+# 投稿・Issue 作成・コミットはしない（dry-run）。connpass API の利用回数を抑えるため、関係するファイルの変更時だけ動かす。
+on:
+  pull_request:
+    paths:
+      - scripts/**
+      - src/lib/events.mjs
+      - data/**
+      - .github/discord/**
+      - .github/ISSUE_TEMPLATE/meetup-prep.md
+      - .github/workflows/events.yml
+      - .github/workflows/events-check.yml
+
+permissions:
+  contents: read
+  issues: read
+
+jobs:
+  dry-run:
+    # フォークと Dependabot の PR では Secret を読めないため対象外
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      AUTOMATION_MODE: dry-run
+      CONNPASS_LIVE_FILE: ${{ github.workspace }}/../connpass-live.json
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: connpass からイベントを取得
+        run: node scripts/fetch-events.mjs
+        env:
+          CONNPASS_API_KEY: ${{ secrets.CONNPASS_API_KEY }}
+
+      - name: data/events.json に入る変更
+        run: git diff --stat -- data/events.json && git diff -- data/events.json | head -200
+
+      - name: 告知と準備Issueの内容（投稿しない）
+        run: node scripts/announce.mjs
+
+      - name: リマインドの内容（投稿しない）
+        run: node scripts/remind.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

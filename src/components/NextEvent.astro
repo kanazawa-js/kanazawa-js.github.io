@@ -1,0 +1,228 @@
+---
+import { CONNPASS_URL, DISCORD_INVITE_URL } from '../consts';
+import { formatJstTime, formatPostDate, jstWeekday, type KzjsEvent } from '../lib/events.mjs';
+
+interface Props {
+	event?: KzjsEvent;
+}
+
+const { event } = Astro.props;
+---
+
+{
+	event ? (
+		<article class="next">
+			<p class="when">
+				<time datetime={event.started_at}>
+					<span class="date">{formatPostDate(event.started_at)}</span>
+					<span class="weekday">（{jstWeekday(event.started_at)}）</span>
+					<span class="time">
+						{formatJstTime(event.started_at)}
+						{event.ended_at && `–${formatJstTime(event.ended_at)}`}
+					</span>
+				</time>
+			</p>
+			<h3 class="title">
+				<a href={event.url}>{event.title}</a>
+			</h3>
+			{event.catch && <p class="catch">{event.catch}</p>}
+			<div class="info">
+				<dl>
+					{event.place && (
+						<>
+							<dt>会場</dt>
+							<dd>{event.place}</dd>
+						</>
+					)}
+					{event.address && event.address !== event.place && (
+						<>
+							<dt>住所</dt>
+							<dd>{event.address}</dd>
+						</>
+					)}
+					{event.limit && (
+						<>
+							<dt>定員</dt>
+							<dd>{event.limit}人</dd>
+						</>
+					)}
+					{event.fee && (
+						<>
+							<dt>参加費</dt>
+							<dd>{event.fee}</dd>
+						</>
+					)}
+				</dl>
+				<p class="actions">
+					<a class="button" href={event.url}>
+						connpassで参加登録する
+					</a>
+					{DISCORD_INVITE_URL && <a href={DISCORD_INVITE_URL}>Discordに参加する</a>}
+				</p>
+			</div>
+		</article>
+	) : (
+		<div class="next">
+			<p class="pending">次回は準備中です</p>
+			<p>決まったら connpass と Discord でお知らせします。</p>
+			<p class="actions">
+				<a class="button" href={CONNPASS_URL}>
+					connpassでグループをフォローする
+				</a>
+			</p>
+		</div>
+	)
+}
+
+
+<style>
+	.next {
+		padding: 0 0 2.5rem;
+		border-bottom: 1px solid var(--color-rule);
+	}
+
+	.when {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1rem;
+		margin: 0;
+	}
+
+	.when time {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0 0.25rem;
+	}
+
+	.date {
+		font-size: clamp(2.25rem, 7vw, 3.5rem);
+		font-weight: 800;
+		line-height: 1.1;
+		letter-spacing: 0.02em;
+		font-variant-numeric: tabular-nums;
+	}
+
+	.weekday {
+		font-size: 1.25rem;
+		font-weight: 700;
+	}
+
+	.time {
+		margin-inline-start: 0.75rem;
+		font-size: 1.25rem;
+		font-weight: 700;
+		font-variant-numeric: tabular-nums;
+	}
+
+
+	.pending {
+		margin: 0 0 0.5rem;
+		font-size: 1.5rem;
+		font-weight: 700;
+	}
+
+	.title {
+		margin: 1rem 0 0;
+		font-size: clamp(1.35rem, 3vw, 1.75rem);
+	}
+
+	.title a {
+		color: var(--color-ink);
+		text-decoration: none;
+	}
+
+	.title a:hover {
+		text-decoration: underline;
+	}
+
+	.catch {
+		margin: 0.25rem 0 0;
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		gap: 0.15rem 1.25rem;
+		margin: 1rem 0 0;
+	}
+
+	dt {
+		color: var(--color-muted);
+	}
+
+	dd {
+		margin: 0;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.75rem;
+		margin: 1.5rem 0 0;
+	}
+
+	/* 幅が広いときは、左に日付とタイトル、右に会場と申し込みを置く */
+	@media (min-width: 900px) {
+		article.next {
+			display: grid;
+			grid-template-columns: 1fr minmax(280px, 22rem);
+			grid-template-areas:
+				'when when'
+				'title info'
+				'catch info'
+				'. info';
+			column-gap: 3rem;
+		}
+
+		article.next .when {
+			grid-area: when;
+		}
+
+		article.next .title {
+			grid-area: title;
+		}
+
+		article.next .catch {
+			grid-area: catch;
+		}
+
+		article.next .info {
+			grid-area: info;
+			margin-top: 1rem;
+		}
+
+		article.next .info dl {
+			margin-top: 0;
+		}
+	}
+
+	@media (max-width: 640px) {
+		.date {
+			font-size: 1.9rem;
+		}
+
+		.weekday,
+		.time {
+			font-size: 1rem;
+		}
+
+		.time {
+			margin-inline-start: 0.35rem;
+		}
+
+		.title {
+			margin-top: 0.6rem;
+		}
+
+		dl {
+			margin-top: 0.6rem;
+		}
+
+		.actions {
+			margin-top: 1rem;
+		}
+	}
+</style>

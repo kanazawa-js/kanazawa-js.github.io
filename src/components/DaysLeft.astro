@@ -1,0 +1,32 @@
+---
+interface Props {
+	startedAt: string;
+}
+
+const { startedAt } = Astro.props;
+---
+
+<span class="days-left" data-start={startedAt} hidden></span>
+
+<script is:inline>
+	// ビルド後も日数が古くならないよう、表示時に計算する
+	for (const el of document.querySelectorAll('.days-left[data-start]')) {
+		const key = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(d);
+		const days = Math.round((Date.parse(key(new Date(el.dataset.start))) - Date.parse(key(new Date()))) / 86400000);
+		if (days < 0) continue;
+		el.textContent = days === 0 ? '本日開催' : `あと${days}日`;
+		el.hidden = false;
+	}
+</script>
+
+<style>
+	.days-left {
+		padding: 0.1rem 0.6rem;
+		border: 1px solid var(--color-rope);
+		border-radius: 999px;
+		color: var(--color-link);
+		font-size: 0.9rem;
+		font-weight: 700;
+		white-space: nowrap;
+	}
+</style>

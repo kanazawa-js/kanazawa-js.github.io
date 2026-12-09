@@ -1,0 +1,135 @@
+---
+// ページの先頭へ戻るボタン。押すと、画面の下から金箔が舞い上がる。
+// 動きを減らす設定の人には金箔を出さず、すぐに先頭へ戻す。
+---
+
+<button class="back-to-top" type="button" aria-label="ページの先頭へ戻る" hidden>
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
+</button>
+
+<script is:inline>
+	(() => {
+		const button = document.querySelector('.back-to-top');
+		if (!button) return;
+		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+		// 1画面ぶん以上スクロールしたら表示する
+		const toggle = () => {
+			button.hidden = window.scrollY < window.innerHeight;
+		};
+		toggle();
+		window.addEventListener('scroll', toggle, { passive: true });
+
+		const SHAPES = [
+			'polygon(0 25%, 55% 0, 100% 30%, 88% 85%, 30% 100%, 5% 65%)',
+			'polygon(0 15%, 85% 0, 100% 65%, 45% 100%, 0 75%)',
+			'polygon(8% 0, 100% 22%, 80% 100%, 12% 90%)',
+			'polygon(0 30%, 65% 0, 100% 55%, 55% 100%, 10% 80%)',
+		];
+
+		// 金箔が画面の下から、ひらひらと揺れながらゆっくり舞い上がる
+		const burst = () => {
+			const layer = document.createElement('div');
+			layer.className = 'gold-burst';
+			layer.setAttribute('aria-hidden', 'true');
+			document.body.append(layer);
+			const width = window.innerWidth;
+			const height = window.innerHeight;
+			const count = Math.round(Math.min(32, Math.max(18, width / 40)));
+			const animations = [];
+			for (let i = 0; i < count; i++) {
+				const flake = document.createElement('span');
+				const size = 12 + Math.random() * 16;
+				flake.style.inlineSize = `${size}px`;
+				flake.style.blockSize = `${size * (0.75 + Math.random() * 0.4)}px`;
+				flake.style.left = `${Math.random() * width}px`;
+				flake.style.clipPath = SHAPES[i % SHAPES.length];
+				layer.append(flake);
+				const rise = height * (0.6 + Math.random() * 0.5);
+				const sway = 24 + Math.random() * 36;
+				const dir = Math.random() < 0.5 ? -1 : 1;
+				const turn = (90 + Math.random() * 180) * dir;
+				// 左右に揺れながら上がり、裏返るたびに光が変わる
+				const keyframes = [0, 0.2, 0.4, 0.6, 0.8, 1].map((t, k) => ({
+					offset: t,
+					opacity: t === 0 ? 0 : t === 1 ? 0 : t >= 0.8 ? 0.7 : 1,
+					transform: `translate(${Math.sin(t * Math.PI * 2.5) * sway * dir}px, ${-rise * (1 - (1 - t) ** 2)}px) rotate(${turn * t}deg) rotateY(${k * 140}deg)`,
+					filter: `brightness(${k % 2 ? 1.25 : 0.95})`,
+				}));
+				const animation = flake.animate(keyframes, {
+					duration: 2600 + Math.random() * 1200,
+					delay: Math.random() * 700,
+					easing: 'linear',
+					fill: 'both',
+				});
+				animations.push(animation.finished);
+			}
+			Promise.allSettled(animations).then(() => layer.remove());
+		};
+
+		button.addEventListener('click', () => {
+			if (reduce.matches) {
+				window.scrollTo({ top: 0, behavior: 'auto' });
+			} else {
+				burst();
+				window.scrollTo({ top: 0, behavior: 'smooth' });
+			}
+			document.querySelector('.site-title')?.focus({ preventScroll: true });
+		});
+	})();
+</script>
+
+<style is:global>
+	.back-to-top {
+		position: fixed;
+		inset-inline-end: max(1rem, env(safe-area-inset-right));
+		inset-block-end: max(1rem, env(safe-area-inset-bottom));
+		z-index: 20;
+		display: grid;
+		place-items: center;
+		inline-size: 48px;
+		block-size: 48px;
+		border: 1px solid var(--color-rope);
+		border-radius: 999px;
+		background: var(--color-ground);
+		color: var(--color-ink);
+		box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+		cursor: pointer;
+	}
+
+	.back-to-top[hidden] {
+		display: none;
+	}
+
+	.back-to-top:hover {
+		color: var(--color-link);
+	}
+
+	.back-to-top svg {
+		inline-size: 22px;
+		block-size: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+
+	.gold-burst {
+		position: fixed;
+		inset: 0;
+		z-index: 30;
+		overflow: hidden;
+		pointer-events: none;
+		perspective: 600px;
+	}
+
+	.gold-burst span {
+		position: absolute;
+		inset-block-end: -24px;
+		background: linear-gradient(135deg, #f8e7a1 0%, #e0bd4a 45%, #b38a22 100%);
+		box-shadow: 0 1px 2px rgb(120 90 20 / 0.25);
+		opacity: 0;
+		will-change: transform, opacity, filter;
+	}
+</style>

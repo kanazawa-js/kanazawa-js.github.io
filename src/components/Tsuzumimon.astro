@@ -1,0 +1,23 @@
+---
+// ページの終わりに置く、金沢駅の鼓門。
+// 素材：EXPERIENCE JAPAN PICTOGRAMS（株式会社日本デザインセンター）の「鼓門」。
+// 利用規約により形は変えず、色だけテーマに合わせる（https://experience-japan.info/terms/）。
+import source from '../assets/brand/tsuzumimon.svg?raw';
+
+const viewBox = /viewBox="([^"]+)"/u.exec(source)?.[1];
+const shapes = source
+	.slice(source.indexOf('</defs>') + '</defs>'.length, source.lastIndexOf('</svg>'))
+	.replaceAll(' class="cls-1"', '')
+	.trim();
+if (!viewBox || !shapes) throw new Error('鼓門の SVG を読み込めません');
+---
+
+<svg class="tsuzumimon" viewBox={viewBox} fill="currentColor" aria-hidden="true" set:html={shapes} />
+
+<style>
+	.tsuzumimon {
+		display: block;
+		inline-size: 100%;
+		block-size: auto;
+	}
+</style>

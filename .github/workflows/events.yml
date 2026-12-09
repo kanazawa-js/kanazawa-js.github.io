@@ -1,0 +1,117 @@
+name: Events
+
+# connpass からイベントを取得してサイトに載せ、新しいイベントを Discord に告知して準備Issueを作る。
+# 開催日の21・14・7・2・1日前と当日には、Discord の #通知 に準備状況を投稿する。
+on:
+  schedule:
+    - cron: '0 0 * * *' # 毎日 9:00（日本時間）
+  push:
+    branches: [master]
+    paths: [data/events.json] # data/events.json を手で編集したときも告知する
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'normal: 本番 / test: テスト用チャンネルに投稿（Issueは作らない） / dry-run: 表示のみ'
+        type: choice
+        options: [normal, test, dry-run]
+        default: normal
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: events
+  cancel-in-progress: false
+
+env:
+  AUTOMATION_MODE: ${{ inputs.mode || 'normal' }}
+
+jobs:
+  events:
+    runs-on: ubuntu-latest
+    env:
+      # 参加者数など data/events.json に保存しない値を、取得からリマインドへ渡す
+      CONNPASS_LIVE_FILE: ${{ github.workspace }}/../connpass-live.json
+    steps:
+      # 順番待ちの間に master が進んでいることがあるため、実行時点の最新を取得する
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: connpass からイベントを取得
+        run: node scripts/fetch-events.mjs
+        env:
+          CONNPASS_API_KEY: ${{ secrets.CONNPASS_API_KEY }}
+
+      # connpass の取得に失敗しても、手元の data/events.json で告知とリマインドは続ける
+      - name: 新しいイベントを告知し、準備Issueを作る
+        if: ${{ !cancelled() }}
+        run: node scripts/announce.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_ANNOUNCE: ${{ secrets.DISCORD_WEBHOOK_ANNOUNCE }}
+          DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
+
+      - name: 準備状況をリマインド
+        if: ${{ !cancelled() }}
+        run: node scripts/remind.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
+          DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
+
+      # 告知済みなどの記録を失うと翌日に二重投稿されるため、前の手順が失敗しても保存する
+      - name: 変更をコミット
+        id: commit
+        if: ${{ !cancelled() && env.AUTOMATION_MODE == 'normal' }}
+        run: |
+          git add data/
+          if git diff --cached --quiet; then
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'イベント情報と自動化の状態を更新'
+          for attempt in 1 2 3; do
+            if git pull --rebase origin master && git push origin HEAD:master; then
+              echo "pushed=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          exit 1
+
+      # Actions のトークンで push しても Deploy は起動しないため、ここで起動する。
+      # 定期実行では、Dependabot の自動マージなどでサイトが古いままになっていないかも確認する。
+      - name: 必要ならサイトを再デプロイ
+        if: ${{ !cancelled() && env.AUTOMATION_MODE == 'normal' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSHED: ${{ steps.commit.outputs.pushed }}
+        run: |
+          if [ "$PUSHED" = "true" ]; then
+            gh workflow run deploy.yml --ref master
+          elif [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            # deploy.yml は、デプロイした master のコミットを gh-pages の .deployed-commit に書く
+            # まだ一度もデプロイしていなければファイルがないので、空として扱う
+            deployed=$(gh api "repos/$GITHUB_REPOSITORY/contents/.deployed-commit?ref=gh-pages" \
+              -H 'Accept: application/vnd.github.raw' 2>/dev/null) || deployed=''
+            deployed=$(printf '%s' "$deployed" | tr -d '[:space:]')
+            if [ "$deployed" != "$(git rev-parse HEAD)" ]; then
+              gh workflow run deploy.yml --ref master
+            fi
+          fi
+
+      # 定期実行が失敗しても Actions の画面を見ないと気づけないため、#通知 に知らせる
+      - name: 失敗を #通知 に知らせる
+        if: ${{ failure() && env.AUTOMATION_MODE == 'normal' }}
+        run: node scripts/notify-failure.mjs
+        env:
+          DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

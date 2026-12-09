@@ -1,0 +1,49 @@
+---
+import { formatListDate, type KzjsEvent } from '../lib/events.mjs';
+
+interface Props {
+	events: KzjsEvent[];
+}
+
+const { events } = Astro.props;
+---
+
+<ul class="event-list">
+	{
+		events.map((event) => (
+			<li>
+				<a href={event.url}>{event.title}</a>
+				<p class="meta">
+					<time datetime={event.started_at}>{formatListDate(event.started_at)}</time>
+					{event.place && `・${event.place}`}
+				</p>
+			</li>
+		))
+	}
+</ul>
+
+<style>
+	.event-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	li {
+		padding: 0.9rem 0;
+		border-bottom: 1px solid var(--color-rule);
+	}
+
+	a {
+		color: var(--color-ink);
+		font-weight: 700;
+		word-break: auto-phrase;
+	}
+
+	.meta {
+		margin: 0.15rem 0 0;
+		color: var(--color-muted);
+		font-size: 0.95rem;
+		font-variant-numeric: tabular-nums;
+	}
+</style>
