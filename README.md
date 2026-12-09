@@ -144,6 +144,22 @@ Actions の「Events」を手動実行するときは、モードを選べます
 
 Dependabot が毎週、更新の PR を作ります。公開されてから7日たった版だけを対象にします（乗っ取られたパッケージが公開直後に配られる事故に備えるため。セキュリティ更新は待たずに届きます）。patch / minor の更新は、テスト・ビルド・E2E・見た目の比較が通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
 
+## 行動規範の報告フォーム
+
+行動規範ページの「報告」から、Google フォームで運営に知らせてもらいます。フォーム（https://forms.gle/178sKVdrtFbijQ7o7）は運営の Google アカウントで管理し、共同編集者に Google グループ `kzjs@googlegroups.com` を加えています。グループに入っている運営メンバーは、自分の Google アカウントで回答を見られます。
+
+回答が届くと、次の2つで運営に知らせます。
+
+- メール：フォームの「回答」タブ →「新しい回答についてのメール通知を受け取る」を、運営メンバーそれぞれがオンにする
+- Discord の #通知：`tools/report-form/notify-discord.gs` が「届いたこと」と回答画面の URL だけを投稿する。報告の内容は載せない
+
+Discord への通知は、次の手順で設定します。
+
+1. フォームの編集画面で「︙」→「スクリプト エディタ」を開き、`tools/report-form/notify-discord.gs` の中身を貼り付けて保存する
+2. 「プロジェクトの設定」→「スクリプト プロパティ」に、`DISCORD_WEBHOOK_URL` として #通知 の Webhook URL を登録する
+3. 「トリガー」→「トリガーを追加」で、関数 `onFormSubmit`、イベントのソース「フォームから」、イベントの種類「フォーム送信時」を選んで保存する（初回は権限の許可を求められる）
+4. フォームを1回送信し、#通知 に投稿されることを確かめる（試験の回答は回答画面から削除する）
+
 ## 素材
 
 - ロゴ、雪吊り・徽軫灯籠のイラスト（`public/banner.png`、`src/assets/brand/yukitsuri.svg`、`src/assets/brand/kotoji-toro.svg`）は Kanazawa.js 運営が作成したものです。
