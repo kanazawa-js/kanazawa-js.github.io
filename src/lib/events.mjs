@@ -18,7 +18,8 @@ const DAY_MS = 86_400_000;
  * @property {string} [open_status] preopen / open / close / cancelled
  * @property {string} [published_at]
  * @property {string} [hash_tag]
- * @property {string} [fee] 参加費。connpass API にないため data/events.json に手で書く（例：無料、1,000円）
+ * @property {string} [fee] 参加費を手で書く場合の値（例：無料、1,000円）。connpass_fee より優先する
+ * @property {string} [connpass_fee] connpass の説明文の「参加費：〜」の行から読み取った参加費
  */
 
 // data/events.json に保存する項目。参加者数など毎日変わる値は保存しない（不要なコミットを防ぐため）。
@@ -49,7 +50,35 @@ export function normalizeEvent(event) {
 		const value = event[key];
 		if (value !== undefined && value !== null && value !== '') result[key] = value;
 	}
+	const connpassFee = feeFromDescription(event.description);
+	if (connpassFee) result.connpass_fee = connpassFee;
 	return /** @type {KzjsEvent} */ (result);
+}
+
+/**
+ * connpass の説明文（HTML）から「参加費：無料」のような行を探し、値を返す。
+ * 参加費は connpass API の項目にないため、説明文に書いた値を使う。
+ * @param {unknown} html
+ * @returns {string | undefined}
+ */
+export function feeFromDescription(html) {
+	if (typeof html !== 'string') return undefined;
+	const text = html
+		.replace(/<(br|\/p|\/li|\/tr|\/h\d|\/div)\b[^>]*>/giu, '\n')
+		.replace(/<[^>]+>/gu, '')
+		.replace(/&nbsp;/gu, ' ')
+		.replace(/&amp;/gu, '&');
+	const match = /参加費\s*[:：]\s*([^\n]+)/u.exec(text);
+	const value = match?.[1].trim();
+	return value && value.length <= 40 ? value : undefined;
+}
+
+/**
+ * 表示する参加費。手で書いた値を優先し、なければ connpass の説明文から読み取った値を使う。
+ * @param {KzjsEvent} event
+ */
+export function eventFee(event) {
+	return event.fee ?? event.connpass_fee;
 }
 
 /**

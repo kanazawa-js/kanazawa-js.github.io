@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
 	daysUntil,
+	eventFee,
+	feeFromDescription,
 	formatEventSchedule,
 	formatListDate,
 	formatPostDate,
@@ -72,4 +74,16 @@ test('APIの取得結果で上書きし、参加者数など日々変わる値�
 	assert.equal('accepted' in merged[0], false);
 	assert.equal('description' in merged[1], false);
 	assert.equal('catch' in merged[0], false);
+});
+
+test('参加費は connpass の説明文から読み取り、手で書いた値を優先する', () => {
+	assert.equal(feeFromDescription('<ul><li>日時：1月23日</li><li>参加費：無料</li></ul>'), '無料');
+	assert.equal(feeFromDescription('<p>定員 15人<br>参加費: 1,000円（懇親会代）</p>'), '1,000円（懇親会代）');
+	assert.equal(feeFromDescription('<p>参加費についてはお問い合わせください</p>'), undefined);
+	assert.equal(feeFromDescription(undefined), undefined);
+
+	const [fromConnpass] = mergeEvents([], [event({ description: '<li>参加費：無料</li>' })]);
+	assert.equal(eventFee(fromConnpass), '無料');
+	const [manual] = mergeEvents([event({ fee: '500円' })], [event({ description: '<li>参加費：無料</li>' })]);
+	assert.equal(eventFee(manual), '500円');
 });
