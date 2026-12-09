@@ -1,6 +1,6 @@
 name: Dependabot auto-merge
 
-# Dependabot の patch / minor 更新は、テストとビルドが通れば自動でマージしてデプロイする。
+# Dependabot の patch / minor 更新は、テスト・ビルド・E2E・見た目の比較が通れば自動でマージしてデプロイする。
 # major 更新は人が確認してからマージする。
 # master にブランチ保護を設定しなくても動くよう、CI の結果を待たずにこのワークフロー内で確認する
 # （ブランチ保護を設定すると、events.yml が data/ を master に push できなくなるため）。
@@ -29,8 +29,18 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  # E2E と見た目の比較（master との画面の差がしきい値未満か）。差分があれば PR にコメントする
+  site-check:
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: ./.github/workflows/site-check.yml
+    with:
+      via-auto-merge: true
+    permissions:
+      contents: read
+      pull-requests: write
+
   merge:
-    needs: verify
+    needs: [verify, site-check]
     if: needs.verify.outputs.update-type != 'version-update:semver-major'
     runs-on: ubuntu-latest
     permissions:

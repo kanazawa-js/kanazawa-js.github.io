@@ -12,6 +12,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "test": "node --test \"tests/*.test.mjs\"",
+    "test:e2e": "playwright test --project=e2e",
+    "test:vrt": "playwright test --project=vrt",
     "events:fetch": "node scripts/fetch-events.mjs",
     "events:announce": "node scripts/announce.mjs",
     "events:remind": "node scripts/remind.mjs"
@@ -21,5 +23,10 @@
     "@fontsource-variable/noto-sans-jp": "^5.3.1",
     "astro": "^7.4.14",
     "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "pixelmatch": "^8.0.0",
+    "pngjs": "^7.0.0"
   }
 }
