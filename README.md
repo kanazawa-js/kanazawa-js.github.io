@@ -19,6 +19,7 @@ npm install
 npm run dev     # http://localhost:4321/ で表示を確認
 npm test        # 日付計算やメッセージ組み立てのテスト
 npm run build   # dist/ に出力
+npm run test:e2e  # dist/ を配信し、ブラウザで操作して確かめる（初回は npx playwright install chromium が必要）
 ```
 
 ## ページを編集する
@@ -60,6 +61,33 @@ date: 2022-01-29
 - フォークと Dependabot の PR では作りません（`gh-pages` に書き込む権限がないため）。
 - プレビューは検索エンジンに載らないよう `noindex` を付け、GA4 の計測もしません。
 - サイト内のリンクや画像のパスは、`src/lib/paths.ts` の `withBase()` を通して書きます（プレビューでは先頭に `/pr-preview/pr-<PR番号>` が付くため）。Markdown の本文では `../blog/` のように相対パスで書きます。
+
+## 見た目の比較（VRT）と E2E
+
+`.github/workflows/site-check.yml` が PR ごとに、サイトの見た目と操作が壊れていないかを確かめます。依存パッケージの更新で表示が変わっていないかを見るのが主な目的です。
+
+| 検査 | 確かめる内容 | 失敗にする条件 |
+|---|---|---|
+| 見た目の比較（`tests/vrt/`） | トップ（`/`）・概要（`/about/`）・記事（`/meetup-17/`）・404 を、PC（幅1280px）とスマホ（幅390px）、ライト表示とダーク表示で撮り、`master` と比べる（16画面） | 差分の画素がページ全体の 0.01% 以上 |
+| E2E（`tests/e2e/`） | ナビゲーション、表示の切り替え、記事と画像、404、先頭へ戻るボタン、本文へ移動、RSS・サイトマップ、サイト内のリンク切れなど | 1件でも失敗する |
+
+- 基準の画像はリポジトリに置きません。同じジョブで `master` と「PR を `master` に取り込んだ状態」の両方をビルドし、同じブラウザで撮って比べます。基準画像を更新する手間がなく、実行環境の違いによる誤差も出ません。
+- 撮るときは、ページの時計を止め（トップの「あと○日」が変わらないように）、動きを減らす設定（`prefers-reduced-motion: reduce`）にします。
+- 画素ごとの色の差は [pixelmatch](https://github.com/mapbox/pixelmatch) の既定（`threshold: 0.1`）で判定し、目に見えない程度の色の違いは数えません。文言を1か所変えると約0.1〜0.3%、リンクの色を変えると約0.02〜0.25%の差分になります。
+- 差分か失敗があると、どのページ・幅・表示で、どれだけ差があるかを PR にコメントします。差分画像（`master`・PR・差分の PNG）と HTML レポートは、実行結果の成果物 `site-check` からダウンロードできます。
+- 見た目を意図して変える PR では、見た目の比較が失敗します。コメントと差分画像を見て、意図どおりの変化かを確かめてからマージしてください。
+
+手元で見た目を比べるときは、基準にするビルドを別のディレクトリに用意し、`VRT_BASE_DIST` で指定します。
+
+```bash
+git worktree add ../kzjs-master master
+(cd ../kzjs-master && npm ci && npm run build)
+npm run build
+VRT_BASE_DIST=../kzjs-master/dist npm run test:vrt
+npx playwright show-report  # 結果と差分画像を見る
+```
+
+しきい値は環境変数 `VRT_MAX_DIFF_RATIO`（既定 `0.0001` = 0.01%）と `VRT_PIXEL_THRESHOLD`（既定 `0.1`）で変えられます。
 
 ## セキュリティチェック
 
@@ -114,7 +142,7 @@ Actions の「Events」を手動実行するときは、モードを選べます
 
 ## 依存パッケージの更新
 
-Dependabot が毎週、更新の PR を作ります。公開されてから7日たった版だけを対象にします（乗っ取られたパッケージが公開直後に配られる事故に備えるため。セキュリティ更新は待たずに届きます）。patch / minor の更新はテストとビルドが通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
+Dependabot が毎週、更新の PR を作ります。公開されてから7日たった版だけを対象にします（乗っ取られたパッケージが公開直後に配られる事故に備えるため。セキュリティ更新は待たずに届きます）。patch / minor の更新は、テスト・ビルド・E2E・見た目の比較が通れば自動でマージされます（`.github/workflows/dependabot-auto-merge.yml`）。major の更新は内容を確認してからマージしてください。
 
 ## 素材
 

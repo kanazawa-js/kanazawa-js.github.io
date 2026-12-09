@@ -3,6 +3,10 @@ dist/
 # generated types
 .astro/
 
+# Playwright（E2E・見た目の比較）の結果
+playwright-report/
+test-results/
+
 # dependencies
 node_modules/
 

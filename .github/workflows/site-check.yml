@@ -1,0 +1,140 @@
+name: Site check
+
+# PR がサイトの見た目と操作を壊していないかを確かめる。
+# - E2E：用意した使い方どおりに操作できるか（tests/e2e）
+# - 見た目の比較（VRT）：PR の向き先（master）と、PR を向き先に取り込んだ状態を同じジョブでビルドして撮り、画素の差を比べる（tests/vrt）
+# 差分か失敗があれば、内容を PR にコメントする。差分画像は実行結果の成果物に置く。
+# Dependabot の PR では、dependabot-auto-merge.yml がこのワークフローを呼び出し、通ったときだけマージする。
+on:
+  pull_request:
+  workflow_call:
+    inputs:
+      via-auto-merge:
+        description: dependabot-auto-merge.yml から呼び出したときに true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  # 依存パッケージのインストール時に書き込み権限のトークンを読めないよう、テストは読み取り専用のジョブで行う
+  test:
+    # Dependabot の PR は dependabot-auto-merge.yml から呼び出したときだけ動かす（同じ検査を2回行わないため）
+    if: inputs.via-auto-merge || github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      needs-attention: ${{ steps.report.outputs.needs-attention }}
+    steps:
+      # PR のチェックアウトは、PR を向き先に取り込んだ状態（マージコミット）になる。その1つ目の親が向き先のブランチ
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: head
+          fetch-depth: 2
+          persist-credentials: false
+      - name: 比べる基準（向き先のブランチ）を取り出す
+        run: git -C head worktree add --detach ../base HEAD^1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: head/.node-version
+          cache: npm
+          cache-dependency-path: |
+            head/package-lock.json
+            base/package-lock.json
+
+      - name: 基準をビルドする
+        working-directory: base
+        run: |
+          npm ci
+          npm run build
+      - name: PR をビルドする
+        working-directory: head
+        run: |
+          npm ci
+          npm run build
+
+      # 撮影には PR 側の Playwright を使う（master と PR の画面を同じブラウザで撮るため）
+      - id: playwright
+        working-directory: head
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - id: browser-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+      - name: ブラウザを用意する
+        working-directory: head
+        env:
+          CACHE_HIT: ${{ steps.browser-cache.outputs.cache-hit }}
+        run: |
+          if [ "$CACHE_HIT" = true ]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps --only-shell chromium
+          fi
+
+      - name: E2E と見た目の比較
+        working-directory: head
+        env:
+          VRT_BASE_DIST: ../base/dist
+        run: npx playwright test
+
+      - id: upload
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-check
+          path: |
+            head/playwright-report
+            head/test-results/vrt/images
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - id: report
+        name: 結果をまとめる
+        if: ${{ !cancelled() }}
+        working-directory: head
+        env:
+          ARTIFACT_URL: ${{ steps.upload.outputs.artifact-url }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          BASE_SHA="$(git rev-parse HEAD^1)" HEAD_SHA="$PR_HEAD_SHA" node tests/support/report.mjs "$RUNNER_TEMP/site-check.md"
+          cat "$RUNNER_TEMP/site-check.md" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && steps.report.outcome == 'success' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-check-comment
+          path: ${{ runner.temp }}/site-check.md
+          retention-days: 1
+
+  # 差分か失敗があれば PR にコメントする。前回のコメントがあれば書き換える
+  comment:
+    needs: test
+    # フォークの PR では書き込めないため対象外
+    if: >-
+      !cancelled() &&
+      needs.test.outputs.needs-attention != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
+      NEEDS_ATTENTION: ${{ needs.test.outputs.needs-attention }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site-check-comment
+      - name: PR にコメントする
+        run: |
+          existing="$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- site-check-report -->"))) | .id' | head -n 1)"
+          if [ -n "$existing" ]; then
+            gh api --method PATCH "repos/$GH_REPO/issues/comments/$existing" -F body=@site-check.md > /dev/null
+          elif [ "$NEEDS_ATTENTION" = true ]; then
+            gh pr comment "$PR_NUMBER" --body-file site-check.md
+          fi
