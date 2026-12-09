@@ -118,7 +118,7 @@ Dependabot が毎週、更新の PR を作ります。公開されてから7日�
 
 ## 行動規範の報告フォーム
 
-行動規範ページの「報告」から、Google フォームで運営に知らせてもらいます。フォームは運営の Google アカウントで管理しています（URL は `src/content/pages/code-of-conduct.md`）。
+行動規範ページの「報告」から、Google フォームで運営に知らせてもらいます。フォーム（https://forms.gle/178sKVdrtFbijQ7o7）は運営の Google アカウントで管理しています。
 
 回答が届くと、次の2つで運営に知らせます。
 
