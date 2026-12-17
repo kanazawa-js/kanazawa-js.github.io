@@ -1,4 +1,4 @@
-import { daysUntil, formatDueDate, formatEventSchedule } from '../../src/lib/events.mjs';
+import { daysUntil, eventFee, formatDueDate, formatEventSchedule } from '../../src/lib/events.mjs';
 
 export const PREP_LABEL = 'meetup-prep';
 // 開催日の何日前にリマインドするか（2日前は天候による延期判断のため）
@@ -24,6 +24,7 @@ export function renderTemplate(template, event) {
 			.filter(Boolean)
 			.join(''),
 		limit: event.limit ? `${event.limit}人` : '',
+		fee: eventFee(event) ?? '',
 		hash_tag: event.hash_tag ? `#${event.hash_tag}` : '',
 	};
 	return template

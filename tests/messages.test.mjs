@@ -26,6 +26,12 @@ test('値が空の項目を含む行は削除し、期限の日付を埋める',
 	assert.equal(text, 'Kanazawa.js #39 ~ 2027 新年LT会 ~\n定員 20人\n期限 1月2日(土)');
 });
 
+test('参加費は手で書いたときだけ載せる', () => {
+	const template = '定員 {{limit}}\n参加費 {{fee}}';
+	assert.equal(renderTemplate(template, event), '定員 20人');
+	assert.equal(renderTemplate(template, { ...event, fee: '無料' }), '定員 20人\n参加費 無料');
+});
+
 test('テンプレートの未知の項目はエラーにする', () => {
 	assert.throws(() => renderTemplate('{{unknown}}', event), /unknown/u);
 });
