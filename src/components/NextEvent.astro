@@ -1,6 +1,6 @@
 ---
 import { CONNPASS_URL, DISCORD_INVITE_URL } from '../consts';
-import { eventFee, formatJstTime, formatPostDate, jstWeekday, type KzjsEvent } from '../lib/events.mjs';
+import { eventFee, eventLimit, formatJstTime, formatPostDate, jstWeekday, type KzjsEvent } from '../lib/events.mjs';
 
 interface Props {
 	event?: KzjsEvent;
@@ -40,10 +40,10 @@ const { event } = Astro.props;
 							<dd>{event.address}</dd>
 						</>
 					)}
-					{event.limit && (
+					{eventLimit(event) && (
 						<>
 							<dt>定員</dt>
-							<dd>{event.limit}人</dd>
+							<dd>{eventLimit(event)}人</dd>
 						</>
 					)}
 					{eventFee(event) && (

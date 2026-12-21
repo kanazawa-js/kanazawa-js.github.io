@@ -10,6 +10,7 @@ import {
 	renderTemplate,
 	uncheckedTasks,
 } from '../scripts/lib/messages.mjs';
+import { normalizeEvent } from '../src/lib/events.mjs';
 
 const event = {
 	id: 327999,
@@ -73,6 +74,38 @@ test('2日前のリマインドには天候の確認を入れ、未完了の項�
 	assert.match(message, /天候/u);
 	assert.match(message, /未完了 12件/u);
 	assert.match(message, /ほか2件/u);
+});
+
+test('API の limit が null でも説明文の定員を告知・準備Issue・リマインドに載せ、API 値があれば優先する', async () => {
+	const announceTemplate = await readFile(new URL('../.github/discord/announce.md', import.meta.url), 'utf8');
+	const issueTemplate = await readFile(new URL('../.github/ISSUE_TEMPLATE/meetup-prep.md', import.meta.url), 'utf8');
+	const meetup39 = normalizeEvent({
+		id: 416660,
+		title: 'Kanazawa.js #39 ~ 2027 新年LT会 ~',
+		catch: '久しぶりのオフライン開催！ LT とランチ懇親会で新年を始めよう',
+		url: 'https://kanazawajs.connpass.com/event/416660/',
+		started_at: '2027-01-23T11:00:00+09:00',
+		ended_at: '2027-01-23T13:30:00+09:00',
+		place: 'DMM 金沢事業所',
+		address: '〒921-8044 石川県金沢市米泉町10丁目1-152',
+		limit: null,
+		description:
+			'<ul><li>定員：15人（LT枠5人・一般枠10人／オフライン開催のみ、配信なし）</li><li>参加費：無料</li></ul>',
+	});
+
+	const announce = renderTemplate(announceTemplate, meetup39);
+	assert.match(announce, /^👥 定員 15人$/mu);
+	assert.match(announce, /^💴 参加費 無料$/mu);
+
+	const issue = buildPrepIssue(issueTemplate, meetup39);
+	assert.match(issue.body, /^- 定員: 15人$/mu);
+
+	assert.match(buildReminder({ event: meetup39, days: 7, accepted: 8 }), /👥 申込 8／定員15人/u);
+	assert.match(buildReminder({ event: { ...meetup39, limit: 20 }, days: 7, accepted: 8 }), /👥 申込 8／定員20人/u);
+	assert.match(
+		buildReminder({ event: { ...meetup39, connpass_limit: undefined }, days: 7, accepted: 8 }),
+		/^👥 申込 8人$/mu,
+	);
 });
 
 test('connpassの取得は件数が尽きるまでページを進め、間隔を空ける', async () => {
