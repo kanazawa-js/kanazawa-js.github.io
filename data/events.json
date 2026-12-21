@@ -1,6 +1,21 @@
 {
   "events": [
     {
+      "id": 416660,
+      "title": "Kanazawa.js #39 ~ 2027 新年LT会 ~",
+      "catch": "久しぶりのオフライン開催！ LT とランチ懇親会で新年を始めよう",
+      "url": "https://kanazawajs.connpass.com/event/416660/",
+      "started_at": "2027-01-23T11:00:00+09:00",
+      "ended_at": "2027-01-23T13:30:00+09:00",
+      "place": "合同会社DMM.com 金沢事業所",
+      "address": "〒921-8044 石川県金沢市米泉町10丁目1-152",
+      "open_status": "preopen",
+      "published_at": "2026-12-21T19:06:22+09:00",
+      "hash_tag": "kzjs",
+      "connpass_fee": "無料",
+      "connpass_limit": 15
+    },
+    {
       "id": 327820,
       "title": "Kanazawa.js わいわい開発LT会 #38",
       "url": "https://kanazawajs.connpass.com/event/327820/",
