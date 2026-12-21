@@ -1,4 +1,4 @@
-import { daysUntil, eventFee, formatDueDate, formatEventSchedule } from '../../src/lib/events.mjs';
+import { daysUntil, eventFee, eventLimit, formatDueDate, formatEventSchedule } from '../../src/lib/events.mjs';
 
 export const PREP_LABEL = 'meetup-prep';
 // 開催日の何日前にリマインドするか（2日前は天候による延期判断のため）
@@ -13,6 +13,7 @@ const MAX_LISTED_TASKS = 10;
  * @param {KzjsEvent} event
  */
 export function renderTemplate(template, event) {
+	const limit = eventLimit(event);
 	/** @type {Record<string, string>} */
 	const values = {
 		id: String(event.id),
@@ -23,7 +24,7 @@ export function renderTemplate(template, event) {
 		place: [event.place, event.address && event.address !== event.place ? `（${event.address}）` : '']
 			.filter(Boolean)
 			.join(''),
-		limit: event.limit ? `${event.limit}人` : '',
+		limit: limit ? `${limit}人` : '',
 		fee: eventFee(event) ?? '',
 		hash_tag: event.hash_tag ? `#${event.hash_tag}` : '',
 	};
@@ -103,8 +104,9 @@ export function dueReminder(event, reminded, now) {
 export function buildReminder({ event, days, issue, accepted }) {
 	const heading = days === 0 ? `📣 本日開催：${event.title}` : `⏰ ${event.title} まであと${days}日`;
 	const lines = [heading, `📅 ${formatEventSchedule(event)}`, event.url];
+	const limit = eventLimit(event);
 	if (typeof accepted === 'number') {
-		lines.push(`👥 申込 ${accepted}${event.limit ? `／定員${event.limit}` : ''}人`);
+		lines.push(`👥 申込 ${accepted}${limit ? `／定員${limit}` : ''}人`);
 	}
 	if (days === 2) {
 		lines.push('❄️ 天候（大雪など）による延期の要否を確認してください。');

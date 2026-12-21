@@ -14,7 +14,8 @@ const DAY_MS = 86_400_000;
  * @property {string} [ended_at]
  * @property {string} [place]
  * @property {string} [address]
- * @property {number} [limit]
+ * @property {number} [limit] connpass API の定員、または手で書く場合の値。connpass_limit より優先する
+ * @property {number} [connpass_limit] connpass の説明文の「定員：〜人」の行から読み取った定員
  * @property {string} [open_status] preopen / open / close / cancelled
  * @property {string} [published_at]
  * @property {string} [hash_tag]
@@ -52,7 +53,21 @@ export function normalizeEvent(event) {
 	}
 	const connpassFee = feeFromDescription(event.description);
 	if (connpassFee) result.connpass_fee = connpassFee;
+	const connpassLimit = limitFromDescription(event.description);
+	if (connpassLimit) result.connpass_limit = connpassLimit;
 	return /** @type {KzjsEvent} */ (result);
+}
+
+/**
+ * connpass の説明文（HTML）を、行ごとのプレーンテキストに変える。
+ * @param {string} html
+ */
+function descriptionToText(html) {
+	return html
+		.replace(/<(br|\/p|\/li|\/tr|\/h\d|\/div)\b[^>]*>/giu, '\n')
+		.replace(/<[^>]+>/gu, '')
+		.replace(/&nbsp;/gu, ' ')
+		.replace(/&amp;/gu, '&');
 }
 
 /**
@@ -63,11 +78,7 @@ export function normalizeEvent(event) {
  */
 export function feeFromDescription(html) {
 	if (typeof html !== 'string') return undefined;
-	const text = html
-		.replace(/<(br|\/p|\/li|\/tr|\/h\d|\/div)\b[^>]*>/giu, '\n')
-		.replace(/<[^>]+>/gu, '')
-		.replace(/&nbsp;/gu, ' ')
-		.replace(/&amp;/gu, '&');
+	const text = descriptionToText(html);
 	const match = /参加費\s*[:：]\s*([^\n]+)/u.exec(text);
 	const value = match?.[1].trim();
 	return value && value.length <= 40 ? value : undefined;
@@ -79,6 +90,29 @@ export function feeFromDescription(html) {
  */
 export function eventFee(event) {
 	return event.fee ?? event.connpass_fee;
+}
+
+/**
+ * connpass の説明文（HTML）から「定員：15人」のような行を探し、人数（正の整数）を返す。
+ * 上限なしの参加枠があると connpass API の limit が null になるため、説明文の値で補う。
+ * @param {unknown} html
+ * @returns {number | undefined}
+ */
+export function limitFromDescription(html) {
+	if (typeof html !== 'string') return undefined;
+	const text = descriptionToText(html).replace(/[０-９]/gu, (c) =>
+		String.fromCharCode(c.charCodeAt(0) - 0xfee0),
+	);
+	const match = /定員\s*[:：]\s*([1-9]\d{0,4})\s*(?:人|名)/u.exec(text);
+	return match ? Number(match[1]) : undefined;
+}
+
+/**
+ * 表示する定員。connpass API の値（または手で書いた値）を優先し、なければ説明文から読み取った値を使う。
+ * @param {KzjsEvent} event
+ */
+export function eventLimit(event) {
+	return event.limit ?? event.connpass_limit;
 }
 
 /**

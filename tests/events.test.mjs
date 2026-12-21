@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import {
 	daysUntil,
 	eventFee,
+	eventLimit,
 	feeFromDescription,
 	formatEventSchedule,
 	formatListDate,
 	formatPostDate,
+	limitFromDescription,
 	mergeEvents,
 	splitEvents,
 } from '../src/lib/events.mjs';
@@ -86,4 +88,33 @@ test('参加費は connpass の説明文から読み取り、手で書いた値�
 	assert.equal(eventFee(fromConnpass), '無料');
 	const [manual] = mergeEvents([event({ fee: '500円' })], [event({ description: '<li>参加費：無料</li>' })]);
 	assert.equal(eventFee(manual), '500円');
+});
+
+test('定員は API の limit が null のとき説明文から補い、API の値や手書きの値を優先する', () => {
+	const meetup39Html =
+		'<ul><li>日時：2027/01/23（土）11:00〜13:30（受付開始 10:40）</li>' +
+		'<li>定員：15人（LT枠5人・一般枠10人／オフライン開催のみ、配信なし）</li>' +
+		'<li>参加費：無料</li></ul>';
+
+	assert.equal(limitFromDescription(meetup39Html), 15);
+	assert.equal(limitFromDescription('<p>定員: 15名</p>'), 15);
+	assert.equal(limitFromDescription('<p><strong>定員</strong>：２０人</p>'), 20);
+	assert.equal(limitFromDescription('<p>定員：0人</p>'), undefined);
+	assert.equal(limitFromDescription('<p>定員：LT枠5人・一般枠10人</p>'), undefined);
+	assert.equal(limitFromDescription('<p>定員についてはお問い合わせください</p>'), undefined);
+	assert.equal(limitFromDescription(undefined), undefined);
+
+	const [fromDescription] = mergeEvents([], [event({ id: 416660, limit: null, description: meetup39Html })]);
+	assert.equal('limit' in fromDescription, false);
+	assert.equal(fromDescription.connpass_limit, 15);
+	assert.equal(eventLimit(fromDescription), 15);
+
+	const [apiWins] = mergeEvents([], [event({ id: 416660, limit: 20, description: meetup39Html })]);
+	assert.equal(eventLimit(apiWins), 20);
+
+	const [manualWins] = mergeEvents(
+		[event({ id: 416660, limit: 25 })],
+		[event({ id: 416660, limit: null, description: meetup39Html })],
+	);
+	assert.equal(eventLimit(manualWins), 25);
 });
