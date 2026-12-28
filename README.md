@@ -109,7 +109,7 @@ npx playwright show-report  # 結果と差分画像を見る
 2. まだ告知していない開催予定のイベントを、Discord の #お知らせ に投稿する（文面：`.github/discord/announce.md`）
 3. そのイベントの準備 Issue を `.github/ISSUE_TEMPLATE/meetup-prep.md` から作る（ラベル `meetup-prep`）
 4. 開催日の21・14・7・2・1日前と当日に、準備 Issue の未完了項目と申込数を Discord の #通知 に投稿する
-5. 参加募集中のイベントがあれば、申込状況（参加者数・補欠数と前日比）と準備 Issue の未完了項目を Discord の #通知 に投稿する（1 で取得した値を使い、connpass API は呼ばない）
+5. 開催前のイベント（受付開始前を含む）があれば、申込状況（参加者数・補欠数と前日比）と準備 Issue の未完了項目を Discord の #通知 に投稿する（1 で取得した値を使い、connpass API は呼ばない）
 6. `data/` の変更をコミットし、サイトを再デプロイする
 
 告知・Issue 作成・リマインドの済み記録は `data/automation-state.json` に残り、同じ内容を二度投稿しません。

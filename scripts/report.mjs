@@ -1,4 +1,4 @@
-// 参加募集中のイベントの申込状況（参加者数・補欠数と前日比）と準備Issueの未完了の項目を、Discord の #通知 に毎朝投稿する。
+// 開催前のイベントの申込状況（参加者数・補欠数と前日比）と準備Issueの未完了の項目を、Discord の #通知 に毎朝投稿する。
 // connpass API は呼ばず、同じ実行で fetch-events.mjs が取得した結果（CONNPASS_LIVE_FILE）を使う。
 // 前日の値は REPORT_STATE_FILE に読み書きし、ワークフロー側で Actions のキャッシュに残す（data/ にはコミットしない）。
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
@@ -48,13 +48,13 @@ for (const event of live) {
 }
 
 let message = buildReport({ events: live, previous, issues, now });
-// テストで募集中のイベントがないときは、見本のイベントで試す
+// テストで開催前のイベントがないときは、見本のイベントで試す
 if (!message && mode === 'test') {
 	message = buildReport({ events: [{ ...sampleEvent(now), open_status: 'open', accepted: 0, waiting: 0 }], previous: null, now });
 }
 
 if (!message) {
-	console.log('参加募集中のイベントはありません。');
+	console.log('開催前のイベントはありません。');
 } else if (mode === 'dry-run' || !webhook) {
 	console.log(`[申込状況${webhook ? '（dry-run）' : '：Webhook未設定のため投稿しません'}]\n${message}\n`);
 } else {

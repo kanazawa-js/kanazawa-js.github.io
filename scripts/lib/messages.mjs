@@ -167,14 +167,14 @@ function reportIssueLines(issue) {
 }
 
 /**
- * 参加募集中のイベントについて、#通知 に投稿する申込状況の本文を作る。募集中のイベントがなければ null。
+ * 開催前のイベント（受付開始前を含む。中止・終了は除く）について、#通知 に投稿する申込状況の本文を作る。対象がなければ null。
  * connpass API で取れるのはイベント全体の参加者数と補欠数だけで、参加枠ごとの内訳や参加者の名前は載せられない。
  * 準備Issueがあれば、未完了の項目も添えて対処もれに気づけるようにする。
  * @param {{ events: Record<string, any>[], previous?: Record<string, { accepted: number, waiting: number }> | null, issues?: Record<string, { html_url: string, body?: string | null, state?: string } | null>, now: Date }} params
  */
 export function buildReport({ events, previous, issues = {}, now }) {
 	const open = events
-		.filter((event) => event.open_status === 'open' && isUpcoming(event, now))
+		.filter((event) => isUpcoming(event, now))
 		.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
 	if (open.length === 0) return null;
 
@@ -187,7 +187,7 @@ export function buildReport({ events, previous, issues = {}, now }) {
 		const waiting = event.waiting ?? 0;
 		lines.push(
 			'',
-			`**${event.title}**（${formatJstDate(event.started_at, { withYear: false })}・${days === 0 ? '本日開催' : `あと${days}日`}）`,
+			`**${event.title}**（${formatJstDate(event.started_at, { withYear: false })}・${days === 0 ? '本日開催' : `あと${days}日`}${event.open_status === 'preopen' ? '・受付開始前' : ''}）`,
 			`👥 参加 ${accepted}${limit ? `／定員${limit}` : ''}人${dayOverDay(accepted, before?.accepted)}　補欠 ${waiting}人${dayOverDay(waiting, before?.waiting)}`,
 			// Discord でリンクのプレビューを出さないよう <> で囲む
 			`<${event.url}>`,
