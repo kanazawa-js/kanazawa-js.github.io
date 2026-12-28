@@ -41,7 +41,7 @@ jobs:
               --config p/javascript --config p/typescript --config p/owasp-top-ten --config p/github-actions \
               --sarif-output=semgrep.sarif
       - if: ${{ !cancelled() && env.CAN_UPLOAD == 'true' && hashFiles('semgrep.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: semgrep.sarif
           category: semgrep
@@ -73,7 +73,7 @@ jobs:
           # 修正版がある HIGH・CRITICAL の脆弱性があれば失敗にする
           "$RUNNER_TEMP/trivy" fs --quiet --skip-db-update --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 .
       - if: ${{ !cancelled() && env.CAN_UPLOAD == 'true' && hashFiles('trivy.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy.sarif
           category: trivy
@@ -103,7 +103,7 @@ jobs:
       - name: 全履歴から秘密情報を検査
         run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts=--all --report-format sarif --report-path gitleaks.sarif'
       - if: ${{ !cancelled() && env.CAN_UPLOAD == 'true' && hashFiles('gitleaks.sarif') != '' }}
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: gitleaks.sarif
           category: gitleaks
