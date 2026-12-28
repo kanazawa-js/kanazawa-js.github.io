@@ -28,5 +28,8 @@
     "@playwright/test": "^1.65.2",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
   }
 }
