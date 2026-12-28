@@ -1,9 +1,20 @@
-import { daysUntil, eventFee, eventLimit, formatDueDate, formatEventSchedule } from '../../src/lib/events.mjs';
+import {
+	daysUntil,
+	eventFee,
+	eventLimit,
+	formatDueDate,
+	formatEventSchedule,
+	formatJstDate,
+	formatJstTime,
+	isUpcoming,
+} from '../../src/lib/events.mjs';
 
 export const PREP_LABEL = 'meetup-prep';
 // 開催日の何日前にリマインドするか（2日前は天候による延期判断のため）
 export const REMINDER_DAYS = [21, 14, 7, 2, 1, 0];
 const MAX_LISTED_TASKS = 10;
+// 毎朝の申込状況では短く保つため、未完了の項目は少なめに載せる
+const MAX_REPORT_TASKS = 5;
 
 /** @typedef {import('../../src/lib/events.mjs').KzjsEvent} KzjsEvent */
 
@@ -125,4 +136,71 @@ export function buildReminder({ event, days, issue, accepted }) {
 		}
 	}
 	return lines.join('\n');
+}
+
+/**
+ * 前日比の表記。前日の値がなければ空文字。
+ * @param {number} value
+ * @param {number | undefined} previous
+ */
+function dayOverDay(value, previous) {
+	if (typeof previous !== 'number') return '';
+	const diff = value - previous;
+	return `（前日比 ${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)}）`;
+}
+
+/**
+ * 準備Issueの残りの項目を、申込状況に添える行にする。
+ * @param {{ html_url: string, body?: string | null, state?: string } | null | undefined} issue
+ */
+function reportIssueLines(issue) {
+	if (!issue) return [];
+	if (issue.state === 'closed') return [`📝 準備Issue：クローズ済み ${issue.html_url}`];
+	const tasks = uncheckedTasks(issue.body ?? '');
+	if (tasks.length === 0) return [`📝 準備Issue：未完了の項目はありません 🎉 ${issue.html_url}`];
+	const lines = [`📝 準備Issue：未完了 ${tasks.length}件 ${issue.html_url}`];
+	for (const task of tasks.slice(0, MAX_REPORT_TASKS)) {
+		lines.push(`・${task.text}${task.section ? `（${task.section}）` : ''}`);
+	}
+	if (tasks.length > MAX_REPORT_TASKS) lines.push(`・ほか${tasks.length - MAX_REPORT_TASKS}件`);
+	return lines;
+}
+
+/**
+ * 参加募集中のイベントについて、#通知 に投稿する申込状況の本文を作る。募集中のイベントがなければ null。
+ * connpass API で取れるのはイベント全体の参加者数と補欠数だけで、参加枠ごとの内訳や参加者の名前は載せられない。
+ * 準備Issueがあれば、未完了の項目も添えて対処もれに気づけるようにする。
+ * @param {{ events: Record<string, any>[], previous?: Record<string, { accepted: number, waiting: number }> | null, issues?: Record<string, { html_url: string, body?: string | null, state?: string } | null>, now: Date }} params
+ */
+export function buildReport({ events, previous, issues = {}, now }) {
+	const open = events
+		.filter((event) => event.open_status === 'open' && isUpcoming(event, now))
+		.sort((a, b) => Date.parse(a.started_at) - Date.parse(b.started_at));
+	if (open.length === 0) return null;
+
+	const lines = [`📊 connpass 申込状況（${formatJstDate(now, { withYear: false })} ${formatJstTime(now.toISOString())} 時点）`];
+	for (const event of open) {
+		const days = daysUntil(event.started_at, now);
+		const before = previous?.[event.id];
+		const limit = eventLimit(event);
+		const accepted = event.accepted ?? 0;
+		const waiting = event.waiting ?? 0;
+		lines.push(
+			'',
+			`**${event.title}**（${formatJstDate(event.started_at, { withYear: false })}・${days === 0 ? '本日開催' : `あと${days}日`}）`,
+			`👥 参加 ${accepted}${limit ? `／定員${limit}` : ''}人${dayOverDay(accepted, before?.accepted)}　補欠 ${waiting}人${dayOverDay(waiting, before?.waiting)}`,
+			// Discord でリンクのプレビューを出さないよう <> で囲む
+			`<${event.url}>`,
+			...reportIssueLines(issues[event.id]).map((line) => line.replace(/(https:\/\/\S+)$/u, '<$1>')),
+		);
+	}
+	return lines.join('\n');
+}
+
+/**
+ * 翌日の前日比のために残す値。
+ * @param {Record<string, any>[]} events
+ */
+export function reportSnapshot(events) {
+	return Object.fromEntries(events.map((event) => [event.id, { accepted: event.accepted ?? 0, waiting: event.waiting ?? 0 }]));
 }

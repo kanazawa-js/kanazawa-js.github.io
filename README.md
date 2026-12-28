@@ -109,23 +109,25 @@ npx playwright show-report  # 結果と差分画像を見る
 2. まだ告知していない開催予定のイベントを、Discord の #お知らせ に投稿する（文面：`.github/discord/announce.md`）
 3. そのイベントの準備 Issue を `.github/ISSUE_TEMPLATE/meetup-prep.md` から作る（ラベル `meetup-prep`）
 4. 開催日の21・14・7・2・1日前と当日に、準備 Issue の未完了項目と申込数を Discord の #通知 に投稿する
-5. `data/` の変更をコミットし、サイトを再デプロイする
+5. 参加募集中のイベントがあれば、申込状況（参加者数・補欠数と前日比）と準備 Issue の未完了項目を Discord の #通知 に投稿する（1 で取得した値を使い、connpass API は呼ばない）
+6. `data/` の変更をコミットし、サイトを再デプロイする
 
 告知・Issue 作成・リマインドの済み記録は `data/automation-state.json` に残り、同じ内容を二度投稿しません。
+申込状況は定期実行のときだけ投稿し、前日比のための前日の値は Actions のキャッシュに残します（コミットしません）。connpass API で取れるのはイベント全体の参加者数と補欠数だけなので、参加枠ごとの内訳や参加者の名前は載せられません。
 connpass でイベントを公開すると、翌朝9時にサイトへの掲載から準備 Issue の作成までが進みます。すぐに反映したいときは、Actions の「Events」を `normal` で手動実行してください。
 
 connpass API はフリープランを使っています。12秒に1回、1日100回までで、拒否されたリクエストも回数に数えられます。そのため、取得は1日1回（1〜2リクエスト）にとどめ、エラーになっても再試行しません。いずれかの手順が失敗した日は、#通知 にログの URL が投稿されます。API キーが無効（401）のときは、キーを再発行して Secret を更新してください。
 
 API が使えないときは、`data/events.json` を手で編集して `master` に push すれば、2 以降が同じように動きます。
 
-自動化の処理（`scripts/` や `data/` など）を変える PR では、`.github/workflows/events-check.yml` が connpass から実際に取得し、告知・リマインドの内容をログに表示します。投稿や Issue の作成はしません。
+自動化の処理（`scripts/` や `data/` など）を変える PR では、`.github/workflows/events-check.yml` が connpass から実際に取得し、告知・リマインド・申込状況の内容をログに表示します。投稿や Issue の作成はしません。
 
 Actions の「Events」を手動実行するときは、モードを選べます。
 
 | モード | 動作 |
 |---|---|
 | `normal` | 本番の Webhook に投稿し、Issue を作り、記録を保存する |
-| `test` | 直近のイベント1件の告知とリマインドを、テスト用チャンネルに投稿する。Issue は作らず、記録も保存しない |
+| `test` | 直近のイベント1件の告知とリマインド、申込状況を、テスト用チャンネルに投稿する。Issue は作らず、記録も保存しない |
 | `dry-run` | 何も投稿せず、投稿内容をログに表示する |
 
 ### 必要な設定（Settings → Secrets and variables → Actions）

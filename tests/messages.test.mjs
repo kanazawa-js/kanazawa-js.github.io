@@ -5,6 +5,7 @@ import { ConnpassApiError, fetchGroupEvents } from '../scripts/lib/connpass.mjs'
 import {
 	buildPrepIssue,
 	buildReminder,
+	buildReport,
 	dueReminder,
 	eventMarker,
 	renderTemplate,
@@ -157,4 +158,51 @@ test('connpassのエラーは再試行せず、キーの失効と回数超過を
 		);
 		assert.equal(calls, 1);
 	}
+});
+
+test('申込状況は募集中のイベントだけを開催日の近い順に並べ、前日比を付ける', () => {
+	const now = new Date('2026-12-29T00:00:00Z'); // 9:00 JST
+	const open = { ...event, open_status: 'open', accepted: 12, waiting: 1, limit: 30 };
+	const later = { ...event, id: 2, title: '次回', url: 'https://kanazawajs.connpass.com/event/2/', started_at: '2027-02-20T11:00:00+09:00', ended_at: undefined, open_status: 'open', accepted: 0, waiting: 0, limit: null };
+	const closed = { ...event, id: 3, open_status: 'close', accepted: 5, waiting: 0 };
+	const text = buildReport({ events: [later, closed, open], previous: { [event.id]: { accepted: 9, waiting: 1 } }, now });
+	assert.equal(
+		text,
+		[
+			'📊 connpass 申込状況（12月29日(火) 09:00 時点）',
+			'',
+			'**Kanazawa.js #39 ~ 2027 新年LT会 ~**（1月23日(土)・あと25日）',
+			'👥 参加 12／定員30人（前日比 +3）　補欠 1人（前日比 ±0）',
+			'<https://kanazawajs.connpass.com/event/327999/>',
+			'',
+			'**次回**（2月20日(土)・あと53日）',
+			'👥 参加 0人　補欠 0人',
+			'<https://kanazawajs.connpass.com/event/2/>',
+		].join('\n'),
+	);
+});
+
+test('募集中のイベントがなければ申込状況は投稿しない', () => {
+	const now = new Date('2026-12-29T00:00:00Z');
+	assert.equal(buildReport({ events: [{ ...event, open_status: 'close' }], previous: null, now }), null);
+	assert.equal(buildReport({ events: [{ ...event, open_status: 'open', started_at: '2026-12-01T11:00:00+09:00', ended_at: '2026-12-01T13:30:00+09:00' }], previous: null, now }), null);
+});
+
+test('申込状況に準備Issueの未完了の項目を添え、多いときは5件までにする', () => {
+	const now = new Date('2026-12-29T00:00:00Z');
+	const open = { ...event, open_status: 'open', accepted: 1, waiting: 0 };
+	const body = ['## 会場', '- [x] 会場を予約', '- [ ] 机の配置を決める', '## 告知', ...Array.from({ length: 6 }, (_, i) => `- [ ] 告知${i + 1}`)].join('\n');
+	const url = 'https://github.com/kanazawa-js/kanazawa-js.github.io/issues/138';
+	const lines = (issue) => buildReport({ events: [open], issues: { [event.id]: issue }, now }).split('\n').slice(5);
+	assert.deepEqual(lines({ html_url: url, body, state: 'open' }), [
+		`📝 準備Issue：未完了 7件 <${url}>`,
+		'・机の配置を決める（会場）',
+		'・告知1（告知）',
+		'・告知2（告知）',
+		'・告知3（告知）',
+		'・告知4（告知）',
+		'・ほか2件',
+	]);
+	assert.deepEqual(lines({ html_url: url, body: '- [x] 済み', state: 'open' }), [`📝 準備Issue：未完了の項目はありません 🎉 <${url}>`]);
+	assert.deepEqual(lines({ html_url: url, body, state: 'closed' }), [`📝 準備Issue：クローズ済み <${url}>`]);
 });

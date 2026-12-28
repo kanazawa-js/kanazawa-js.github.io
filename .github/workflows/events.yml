@@ -2,6 +2,7 @@ name: Events
 
 # connpass からイベントを取得してサイトに載せ、新しいイベントを Discord に告知して準備Issueを作る。
 # 開催日の21・14・7・2・1日前と当日には、Discord の #通知 に準備状況を投稿する。
+# 参加募集中のイベントがあれば、毎朝 #通知 に申込状況（参加者数・補欠数と前日比）を投稿する。
 on:
   schedule:
     - cron: '0 0 * * *' # 毎日 9:00（日本時間）
@@ -64,6 +65,33 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
           DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
+
+      # 前日比のため、前日の申込数を Actions のキャッシュから読む（data/ にはコミットしない）
+      - name: 前日の申込状況を読む
+        if: ${{ !cancelled() }}
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/connpass-report.json
+          key: connpass-report-${{ github.run_id }}
+          restore-keys: connpass-report-
+
+      # 申込状況は1日1回にするため、定期実行と、手動の test・dry-run のときだけ投稿する。connpass API は呼ばない
+      - name: 申込状況を投稿
+        id: report
+        if: ${{ !cancelled() && (github.event_name == 'schedule' || env.AUTOMATION_MODE != 'normal') }}
+        run: node scripts/report.mjs
+        env:
+          REPORT_STATE_FILE: ${{ runner.temp }}/connpass-report.json
+          GITHUB_TOKEN: ${{ github.token }}
+          DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
+          DISCORD_WEBHOOK_TEST: ${{ secrets.DISCORD_WEBHOOK_TEST }}
+
+      - name: 申込状況を翌日のために保存
+        if: ${{ !cancelled() && steps.report.outputs.saved == 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/connpass-report.json
+          key: connpass-report-${{ github.run_id }}
 
       # 告知済みなどの記録を失うと翌日に二重投稿されるため、前の手順が失敗しても保存する
       - name: 変更をコミット

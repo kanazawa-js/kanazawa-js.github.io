@@ -1,6 +1,6 @@
 name: Events check
 
-# 自動化の処理を変える PR で、connpass API から実際に取得し、告知・リマインドの内容をログに表示する。
+# 自動化の処理を変える PR で、connpass API から実際に取得し、告知・リマインド・申込状況の内容をログに表示する。
 # 投稿・Issue 作成・コミットはしない（dry-run）。connpass API の利用回数を抑えるため、関係するファイルの変更時だけ動かす。
 on:
   pull_request:
@@ -47,5 +47,10 @@ jobs:
 
       - name: リマインドの内容（投稿しない）
         run: node scripts/remind.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      - name: 申込状況の内容（投稿しない）
+        run: node scripts/report.mjs
         env:
           GITHUB_TOKEN: ${{ github.token }}
