@@ -1,9 +1,8 @@
 name: Dependabot auto-merge
 
-# Dependabot の patch / minor 更新は、テスト・ビルド・E2E・見た目の比較が通れば自動でマージしてデプロイする。
+# Dependabot の patch / minor 更新は、テスト・ビルド・E2E・見た目の比較が通れば自動で承認・マージしてデプロイする。
 # major 更新は人が確認してからマージする。
-# master にブランチ保護を設定しなくても動くよう、CI の結果を待たずにこのワークフロー内で確認する
-# （ブランチ保護を設定すると、events.yml が data/ を master に push できなくなるため）。
+# Required status checks の設定に頼らず、CI の結果を待たずにこのワークフロー内で確認する。
 on: pull_request
 
 permissions:
@@ -52,6 +51,8 @@ jobs:
       GH_REPO: ${{ github.repository }}
       PR_URL: ${{ github.event.pull_request.html_url }}
     steps:
+      # master のブランチ保護（承認1件必須）を満たすため、検証が通った PR を承認する
+      - run: gh pr review --approve "$PR_URL"
       - run: gh pr merge --squash "$PR_URL"
       # Actions のトークンでマージしても Deploy は起動しないため、ここで起動する
       - run: gh workflow run deploy.yml --ref master
