@@ -187,7 +187,7 @@ export function buildReport({ events, previous, issues = {}, now }) {
 		const waiting = event.waiting ?? 0;
 		lines.push(
 			'',
-			`**${event.title}**（${formatJstDate(event.started_at, { withYear: false })}・${days === 0 ? '本日開催' : `あと${days}日`}${event.open_status === 'preopen' ? '・受付開始前' : ''}）`,
+			`**${event.title}**（${formatJstDate(event.started_at, { withYear: false })}・${days === 0 ? '本日開催' : `あと${days}日`}）`,
 			`👥 参加 ${accepted}${limit ? `／定員${limit}` : ''}人${dayOverDay(accepted, before?.accepted)}　補欠 ${waiting}人${dayOverDay(waiting, before?.waiting)}`,
 			// Discord でリンクのプレビューを出さないよう <> で囲む
 			`<${event.url}>`,

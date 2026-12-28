@@ -160,7 +160,7 @@ test('connpassのエラーは再試行せず、キーの失効と回数超過を
 	}
 });
 
-test('申込状況は開催前のイベントを開催日の近い順に並べ、前日比と受付開始前の表示を付ける', () => {
+test('申込状況は開催前のイベントを開催日の近い順に並べ、前日比を付ける', () => {
 	const now = new Date('2026-12-29T00:00:00Z'); // 9:00 JST
 	const open = { ...event, open_status: 'open', accepted: 12, waiting: 1, limit: 30 };
 	const later = { ...event, id: 2, title: '次回', url: 'https://kanazawajs.connpass.com/event/2/', started_at: '2027-02-20T11:00:00+09:00', ended_at: undefined, open_status: 'preopen', accepted: 0, waiting: 0, limit: null };
@@ -175,7 +175,7 @@ test('申込状況は開催前のイベントを開催日の近い順に並べ�
 			'👥 参加 12／定員30人（前日比 +3）　補欠 1人（前日比 ±0）',
 			'<https://kanazawajs.connpass.com/event/327999/>',
 			'',
-			'**次回**（2月20日(土)・あと53日・受付開始前）',
+			'**次回**（2月20日(土)・あと53日）',
 			'👥 参加 0人　補欠 0人',
 			'<https://kanazawajs.connpass.com/event/2/>',
 		].join('\n'),
