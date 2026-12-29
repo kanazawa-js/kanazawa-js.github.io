@@ -2,6 +2,7 @@
 // connpass API は呼ばず、同じ実行で fetch-events.mjs が取得した結果（CONNPASS_LIVE_FILE）を使う。
 // 前日の値は REPORT_STATE_FILE に読み書きし、ワークフロー側で Actions のキャッシュに残す（data/ にはコミットしない）。
 import { appendFile, readFile, writeFile } from 'node:fs/promises';
+import { jstDateKey } from '../src/lib/events.mjs';
 import { postToDiscord } from './lib/discord.mjs';
 import { createGitHubClient } from './lib/github.mjs';
 import { buildReport, reportSnapshot } from './lib/messages.mjs';
@@ -32,7 +33,13 @@ if (!Array.isArray(live)) {
 	process.exit(0);
 }
 
-const previous = (await readJsonIfExists(stateFile))?.events ?? null;
+const saved = await readJsonIfExists(stateFile);
+// 定期実行が遅れたときに手動でも動かせるよう、どの実行でも投稿する。ただし本番は1日（日本時間）1回まで
+if (mode === 'normal' && saved?.checked_at && jstDateKey(saved.checked_at) === jstDateKey(now)) {
+	console.log('今日の申込状況は投稿済みです。');
+	process.exit(0);
+}
+const previous = saved?.events ?? null;
 
 // 各イベントの準備Issueを読み、未完了の項目を添える。読めなくても申込状況は投稿する
 /** @type {Record<string, any>} */

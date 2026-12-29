@@ -75,10 +75,10 @@ jobs:
           key: connpass-report-${{ github.run_id }}
           restore-keys: connpass-report-
 
-      # 申込状況は1日1回にするため、定期実行と、手動の test・dry-run のときだけ投稿する。connpass API は呼ばない
+      # 本番は1日1回まで（前日の値の記録で判定する）。定期実行が遅れた日は手動実行でも投稿できる。connpass API は呼ばない
       - name: 申込状況を投稿
         id: report
-        if: ${{ !cancelled() && (github.event_name == 'schedule' || env.AUTOMATION_MODE != 'normal') }}
+        if: ${{ !cancelled() }}
         run: node scripts/report.mjs
         env:
           REPORT_STATE_FILE: ${{ runner.temp }}/connpass-report.json
