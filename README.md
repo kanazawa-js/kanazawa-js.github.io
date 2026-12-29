@@ -111,6 +111,7 @@ npx playwright show-report  # 結果と差分画像を見る
 4. 開催日の21・14・7・2・1日前と当日に、準備 Issue の未完了項目と申込数を Discord の #通知 に投稿する
 5. 開催前のイベント（受付開始前を含む）があれば、申込状況（参加者数・補欠数と前日比）と準備 Issue の未完了項目を Discord の #通知 に投稿する（1 で取得した値を使い、connpass API は呼ばない）
 6. `data/` の変更をコミットし、サイトを再デプロイする
+7. 設定があれば、#通知 の投稿を受け取る外部のワークフロー（運営メンバー個人の Discord→Slack 転送など）を起動する
 
 告知・Issue 作成・リマインドの済み記録は `data/automation-state.json` に残り、同じ内容を二度投稿しません。
 申込状況は定期実行のときだけ投稿し、前日比のための前日の値は Actions のキャッシュに残します（コミットしません）。connpass API で取れるのはイベント全体の参加者数と補欠数だけなので、参加枠ごとの内訳や参加者の名前は載せられません。
@@ -139,6 +140,9 @@ Actions の「Events」を手動実行するときは、モードを選べます
 | Secret | `DISCORD_WEBHOOK_NOTIFY` | #通知 の Webhook URL |
 | Secret | `DISCORD_WEBHOOK_TEST` | テスト用チャンネルの Webhook URL |
 | Variable | `GA4_MEASUREMENT_ID` | Google Analytics 4 の測定ID（`G-` で始まる） |
+| Secret | `NOTIFY_DISPATCH_TOKEN` | （任意）外部の転送ワークフローを起動するトークン。対象リポジトリだけに絞った fine-grained token で、権限は Actions の Read and write のみ |
+| Variable | `NOTIFY_DISPATCH_REPO` | （任意）起動するワークフローのリポジトリ（例：`yu-kgr/kzjs-discord-slack-notify`） |
+| Variable | `NOTIFY_DISPATCH_WORKFLOW` | （任意）起動するワークフローのファイル名。省略時は `notify.yml` |
 
 未設定の項目がある場合、その処理は省略され、ログに内容だけが表示されます。
 

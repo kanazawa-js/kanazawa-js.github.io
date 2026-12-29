@@ -143,3 +143,19 @@ jobs:
         env:
           DISCORD_WEBHOOK_NOTIFY: ${{ secrets.DISCORD_WEBHOOK_NOTIFY }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+      # #通知 の投稿を外部で受け取る仕組み（Discord の新着を Slack に転送するワークフロー）があれば、投稿の直後に起動する。
+      # 定期実行の遅れや間引きで転送が数時間遅れないようにするため。設定がなければ何もせず、起動に失敗してもこのジョブは失敗にしない
+      - name: 外部の転送ワークフローを起動
+        if: ${{ !cancelled() && env.AUTOMATION_MODE == 'normal' }}
+        env:
+          GH_TOKEN: ${{ secrets.NOTIFY_DISPATCH_TOKEN }}
+          DISPATCH_REPO: ${{ vars.NOTIFY_DISPATCH_REPO }}
+          DISPATCH_WORKFLOW: ${{ vars.NOTIFY_DISPATCH_WORKFLOW || 'notify.yml' }}
+        run: |
+          if [ -z "$GH_TOKEN" ] || [ -z "$DISPATCH_REPO" ]; then
+            echo 'NOTIFY_DISPATCH_TOKEN または NOTIFY_DISPATCH_REPO が未設定のため、起動しません'
+            exit 0
+          fi
+          gh workflow run "$DISPATCH_WORKFLOW" -R "$DISPATCH_REPO" \
+            || echo '::warning::外部の転送ワークフローを起動できませんでした。トークンの期限と権限を確認してください'
