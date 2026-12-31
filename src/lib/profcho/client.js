@@ -59,7 +59,7 @@ function save() {
 		draft[id] = id === 'today' ? selectedToday() : form.elements.namedItem(id).value;
 	}
 	try {
-		localStorage.setItem(EVENT.storageKey, JSON.stringify({ ...draft, icon: iconData }));
+		localStorage.setItem(EVENT.draftName, JSON.stringify({ ...draft, icon: iconData }));
 	} catch {
 		// 保存できないブラウザでは、書きかけを残さずに動かす
 	}
@@ -68,7 +68,7 @@ function save() {
 function restore() {
 	let draft = null;
 	try {
-		draft = JSON.parse(localStorage.getItem(EVENT.storageKey));
+		draft = JSON.parse(localStorage.getItem(EVENT.draftName));
 	} catch {
 		// 壊れた内容や保存できないブラウザは、空の状態で始める
 	}
@@ -189,7 +189,7 @@ document.querySelector('#clear').addEventListener('click', () => {
 	setIcon('');
 	updateCounts();
 	try {
-		localStorage.removeItem(EVENT.storageKey);
+		localStorage.removeItem(EVENT.draftName);
 	} catch {
 		// 保存していないので、消すものはない
 	}

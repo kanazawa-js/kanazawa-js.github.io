@@ -5,8 +5,8 @@ export const EVENT = {
 	name: 'Kanazawa.js #39',
 	date: '2027.1.23',
 	hashtag: '#kzjs',
-	// 書きかけを保存するキー。イベントごとに変える
-	storageKey: 'kzjs-profcho-39',
+	// 書きかけを端末に保存するときの名前。イベントごとに変える
+	draftName: 'kzjs-profcho-39',
 };
 
 /** max は入力できる文字数。共有画像に収まる長さにしている */
