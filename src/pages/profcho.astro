@@ -1,0 +1,478 @@
+---
+// プロフ帳をかくページ。回答を扱うので、BaseLayout を使わず、アクセス解析も読み込まない。
+import '@fontsource/mochiy-pop-one/400.css';
+import '@fontsource/yusei-magic/400.css';
+import '@fontsource/zen-maru-gothic/400.css';
+import '@fontsource/zen-maru-gothic/700.css';
+import { EVENT, FIELDS } from '../lib/profcho/fields.js';
+import { YUKITSURIN_SVG } from '../lib/profcho/mascot.js';
+import { withBase } from '../lib/paths';
+
+type Id = keyof typeof FIELDS;
+
+const title = `プロフ帳をかく | ${EVENT.name}`;
+const description = `${EVENT.name} のプロフ帳。入力すると、共有できる画像ができます。`;
+
+const sections: { title: string; color: string; ids: Id[] }[] = [
+	{ title: '♪ 技術のコト ♪', color: '#ffe952', ids: ['oshi', 'agent', 'task'] },
+	{ title: '✿ 2027年のゆめ ✿', color: '#ffd5a8', ids: ['dream'] },
+	{ title: '✦ これ話しかけて！ ✦', color: '#cdeeb4', ids: ['talk'] },
+	{ title: '♡ フリースペース ♡', color: '#ffcbd9', ids: ['free'] },
+];
+---
+
+<!doctype html>
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<meta name="robots" content="noindex" />
+		<meta name="theme-color" content="#fffaea" />
+		<link rel="icon" type="image/png" href={withBase('/favicon-32x32.png')} />
+		<link rel="apple-touch-icon" href={withBase('/apple-touch-icon.png')} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:url" content={new URL(Astro.url.pathname, Astro.site)} />
+		<meta property="og:image" content={new URL(withBase('/banner.png'), Astro.site)} />
+		<meta name="twitter:card" content="summary" />
+	</head>
+	<body>
+		<main>
+			<header>
+				<div class="mascot">
+					<span class="mascot-image" role="img" aria-label="ゆきつりん" set:html={YUKITSURIN_SVG} />
+					<span class="bubble">よろしくね♪</span>
+				</div>
+				<p class="eyebrow">♡ My Profile ♡</p>
+				<h1>プロフ帳をかく</h1>
+				<p class="badge">{EVENT.name}　{EVENT.date}</p>
+				<p class="lead">書けるところだけでOK！</p>
+			</header>
+
+			<noscript><p class="note">このページを使うには JavaScript を有効にしてください。</p></noscript>
+
+			<form id="profcho-form" autocomplete="off">
+				<section>
+					<h2 style="--pill: #ffcbd9">☆ きほん ☆</h2>
+					<div class="basic">
+						<div class="icon">
+							<label class="icon-picker">
+								<span>アイコン<br />を選ぶ♪</span>
+								<img id="icon-preview" alt="選んだアイコン" hidden />
+								<input id="icon" type="file" accept="image/*" />
+							</label>
+							<button id="icon-remove" class="link" type="button" hidden>アイコンを外す</button>
+						</div>
+						<div class="field">
+							<label for="name">{FIELDS.name.label}</label>
+							<input id="name" name="name" type="text" maxlength={FIELDS.name.max} placeholder={`れい：${FIELDS.name.example}`} />
+						</div>
+					</div>
+					<div class="field">
+						<label for="sns">{FIELDS.sns.label}</label>
+						<input id="sns" name="sns" type="text" maxlength={FIELDS.sns.max} placeholder={`れい：${FIELDS.sns.example}`} />
+					</div>
+					<div class="field" role="group" aria-labelledby="today-label">
+						<span id="today-label" class="label">{FIELDS.today.label}</span>
+						<div class="options">
+							{FIELDS.today.options.map((option) => (
+								<button type="button" data-today={option} aria-pressed="false">
+									{option}
+								</button>
+							))}
+						</div>
+					</div>
+					<div class="field" id="theme-row" hidden>
+						<label for="theme">{FIELDS.theme.label}</label>
+						<input id="theme" name="theme" type="text" maxlength={FIELDS.theme.max} placeholder={`れい：${FIELDS.theme.example}`} />
+					</div>
+				</section>
+
+				{
+					sections.map((section) => (
+						<section>
+							<h2 style={`--pill: ${section.color}`}>{section.title}</h2>
+							{section.ids.map((id) => {
+								const field = FIELDS[id];
+								const max = 'max' in field ? field.max : undefined;
+								const placeholder = 'example' in field ? `れい：${field.example}` : '';
+								const multiline = 'multiline' in field;
+								return (
+									<div class="field">
+										<label for={id} class={id === 'free' ? 'visually-hidden' : ''}>
+											{field.label}
+										</label>
+										{multiline ? (
+											<textarea id={id} name={id} rows="2" maxlength={max} placeholder={placeholder} />
+										) : (
+											<input id={id} name={id} type="text" maxlength={max} placeholder={placeholder} />
+										)}
+										{multiline && <span class="count" data-count={id} />}
+									</div>
+								);
+							})}
+						</section>
+					))
+				}
+
+				<button id="make" class="primary" type="submit" disabled>画像にする ♪</button>
+				<p class="note">入力した内容とアイコンは、サーバーに送りません。書きかけは、この端末にだけ残ります。</p>
+				<button id="clear" class="link" type="button">書いた内容を消す</button>
+			</form>
+
+			<div id="profcho-result" hidden>
+				<h2 class="done" tabindex="-1">できたよ♪</h2>
+				<img alt="できあがったプロフ帳の画像" width="1080" height="1350" />
+				<a id="download" class="primary">画像を保存</a>
+				<button id="share" class="secondary" type="button" hidden>シェアする（{EVENT.hashtag}）</button>
+				<p class="note">保存できないときは、画像を長押ししてください。</p>
+				<button id="back" class="link" type="button">← 書き直す</button>
+			</div>
+
+			<p id="profcho-status" class="status" role="status"></p>
+			<p class="home"><a href={withBase('/')}>Kanazawa.js のトップへ</a></p>
+		</main>
+		<script>
+			import '../lib/profcho/client.js';
+		</script>
+	</body>
+</html>
+
+<style>
+	:global(body) {
+		margin: 0;
+		background-color: #fffaea;
+		background-image:
+			repeating-linear-gradient(0deg, rgb(232 190 48 / 0.22) 0 12px, transparent 12px 24px),
+			repeating-linear-gradient(90deg, rgb(232 190 48 / 0.22) 0 12px, transparent 12px 24px);
+		color: #23262b;
+		color-scheme: light;
+		font-family: 'Zen Maru Gothic', 'Hiragino Maru Gothic ProN', sans-serif;
+		font-weight: 700;
+		line-height: 1.6;
+	}
+
+	:global(*) {
+		box-sizing: border-box;
+	}
+
+	[hidden] {
+		display: none !important;
+	}
+
+	main {
+		max-width: 26rem;
+		margin: 0 auto;
+		padding: 1rem 1rem 3rem;
+	}
+
+	header {
+		text-align: center;
+	}
+
+	.mascot {
+		display: flex;
+		justify-content: center;
+		align-items: flex-start;
+		gap: 0.25rem;
+		margin-left: 6rem;
+	}
+
+	.mascot-image :global(svg) {
+		width: 96px;
+		height: 96px;
+	}
+
+	.bubble {
+		width: 6rem;
+		padding: 0.1rem 0;
+		border: 2px solid #b89e3a;
+		border-radius: 999px;
+		background: #fff;
+		font-size: 0.75rem;
+	}
+
+	.eyebrow {
+		margin: 0;
+		color: #a3324a;
+		font-family: 'Mochiy Pop One', sans-serif;
+		font-size: 0.8rem;
+		font-weight: 400;
+	}
+
+	h1,
+	h2 {
+		font-family: 'Mochiy Pop One', sans-serif;
+		font-weight: 400;
+	}
+
+	h1 {
+		margin: 0;
+		font-size: 1.75rem;
+		text-shadow:
+			3px 0 #fff,
+			-3px 0 #fff,
+			0 3px #fff,
+			0 -3px #fff,
+			2px 2px #fff,
+			-2px -2px #fff,
+			2px -2px #fff,
+			-2px 2px #fff,
+			0 5px #f0cf6a;
+	}
+
+	.badge {
+		display: inline-block;
+		margin: 0.5rem 0 0;
+		padding: 0 0.75rem;
+		border-radius: 999px;
+		background: #ffe952;
+		font-size: 0.8rem;
+	}
+
+	.lead {
+		margin: 0.5rem 0 0;
+		font-size: 0.85rem;
+	}
+
+	section {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		gap: 0.9rem;
+		margin-top: 1.75rem;
+		padding: 1.5rem 1rem 1rem;
+		border: 2px solid #b89e3a;
+		border-radius: 20px;
+		background: #fffdf8;
+	}
+
+	h2 {
+		position: absolute;
+		top: -0.9rem;
+		left: 1rem;
+		margin: 0;
+		padding: 0 0.9rem;
+		border: 2px solid #fffaea;
+		border-radius: 999px;
+		background: var(--pill);
+		font-size: 0.9rem;
+		line-height: 1.6rem;
+		transform: rotate(-1.5deg);
+	}
+
+	.basic {
+		display: flex;
+		align-items: center;
+		gap: 0.9rem;
+	}
+
+	.basic .field {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.icon {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.icon-picker {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 88px;
+		height: 88px;
+		border: 3px dotted #b89e3a;
+		border-radius: 50%;
+		background: #fffaea;
+		color: #6b5810;
+		font-size: 0.75rem;
+		text-align: center;
+		cursor: pointer;
+	}
+
+	.icon-picker img {
+		position: absolute;
+		inset: -3px;
+		width: 88px;
+		height: 88px;
+		border: 3px solid #b89e3a;
+		border-radius: 50%;
+	}
+
+	/* 見た目は隠しても、キーボードで選べるようにする */
+	.icon-picker input {
+		position: absolute;
+		inset: 0;
+		opacity: 0;
+		cursor: pointer;
+	}
+
+	.icon-picker:focus-within,
+	button:focus-visible,
+	a:focus-visible,
+	input:focus-visible,
+	textarea:focus-visible {
+		outline: 3px solid #23262b;
+		outline-offset: 2px;
+	}
+
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+
+	label,
+	.label {
+		color: #6b5810;
+		font-size: 0.85rem;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	input[type='text'],
+	textarea {
+		width: 100%;
+		min-height: 44px;
+		padding: 0.5rem 0.75rem;
+		border: 2px dotted #b89e3a;
+		border-radius: 12px;
+		background: #fff;
+		color: #23262b;
+		font: inherit;
+		font-size: 1rem;
+		font-weight: 400;
+		resize: none;
+	}
+
+	::placeholder {
+		color: #6e716f;
+	}
+
+	.count {
+		align-self: flex-end;
+		color: #6b5810;
+		font-size: 0.75rem;
+	}
+
+	.options {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+
+	.options button {
+		min-height: 44px;
+		padding: 0 1rem;
+		border: 2px dotted #b89e3a;
+		border-radius: 999px;
+		background: #fff;
+		color: inherit;
+		font: inherit;
+		font-size: 0.9rem;
+		cursor: pointer;
+	}
+
+	.options button[aria-pressed='true'] {
+		border-style: solid;
+		background: #ffe952;
+	}
+
+	.primary,
+	.secondary {
+		display: block;
+		width: 100%;
+		margin-top: 1.25rem;
+		padding: 0.7rem 1rem;
+		border: 3px solid #b89e3a;
+		border-radius: 999px;
+		color: #23262b;
+		font-family: 'Mochiy Pop One', sans-serif;
+		font-size: 1rem;
+		font-weight: 400;
+		text-align: center;
+		text-decoration: none;
+		cursor: pointer;
+	}
+
+	.primary {
+		background: #ffe952;
+	}
+
+	.secondary {
+		background: #fff;
+	}
+
+	.primary:disabled {
+		cursor: wait;
+		opacity: 0.6;
+	}
+
+	.link {
+		display: block;
+		min-height: 44px;
+		margin: 0 auto;
+		border: 0;
+		background: none;
+		color: #6b5810;
+		font: inherit;
+		font-size: 0.85rem;
+		text-decoration: underline;
+		cursor: pointer;
+	}
+
+	.note {
+		margin: 0.75rem 0;
+		padding: 0.25rem 0.75rem;
+		border-radius: 12px;
+		background: #fff;
+		font-size: 0.75rem;
+		text-align: center;
+	}
+
+	.done {
+		position: static;
+		margin: 0 0 0.75rem;
+		border: 0;
+		background: none;
+		font-size: 1.25rem;
+		text-align: center;
+		transform: none;
+	}
+
+	#profcho-result img {
+		display: block;
+		width: 100%;
+		height: auto;
+		border: 1px solid #b89e3a;
+		border-radius: 12px;
+	}
+
+	.status {
+		min-height: 1.6em;
+		text-align: center;
+		font-size: 0.85rem;
+	}
+
+	.home {
+		text-align: center;
+		font-size: 0.85rem;
+	}
+
+	.home a {
+		color: #6b5810;
+	}
+</style>
