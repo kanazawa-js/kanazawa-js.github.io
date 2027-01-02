@@ -2,7 +2,10 @@
   "events": {
     "416660": {
       "announced_at": "2026-12-21T11:41:20.546Z",
-      "issue_number": 138
+      "issue_number": 138,
+      "reminded": [
+        21
+      ]
     }
   }
 }
